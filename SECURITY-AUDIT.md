@@ -31,8 +31,11 @@ after the trigger writes `patient`.
 ### C3 — Next.js middleware authorization bypass (CVE-2025-29927) ✅
 `middleware.ts` enforces route protection; the running version (14.1.4) was
 vulnerable to the `x-middleware-subrequest` bypass.
-**Fix:** upgraded `next` 14.1.4 → **14.2.35** (+ `eslint-config-next`). Confirmed
-the advisory (GHSA-7gfc-8cq8-jh5f) no longer appears in `npm audit`.
+**Fix:** upgraded `next` 14.1.4 → **15.5.19** (+ `eslint-config-next`,
+`@supabase/ssr` → 0.12). Confirmed GHSA-7gfc-8cq8-jh5f and all other Next.js
+**core** advisories (DoS / cache-poisoning / conditional XSS-SSRF) no longer
+appear in `npm audit`. Build, `tsc`, and tests pass on Next 15. (Was an interim
+14.2.35; completed to 15.5.x per the follow-up plan.)
 
 ### C4 — Transitive `form-data` unsafe boundary (critical CVE) ✅
 **Fix:** `npm audit fix` (non-breaking). `npm audit` critical count is now **0**.
@@ -42,16 +45,23 @@ the advisory (GHSA-7gfc-8cq8-jh5f) no longer appears in `npm audit`.
 ## Medium findings
 
 ### M1 — No security headers / CSP ✅
-**Fix:** `next.config.js` now sets HSTS, `X-Frame-Options: DENY`,
-`X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy` on
-all responses. (A full `Content-Security-Policy` is not yet added — see O2.)
+**Fix:** `next.config.js` sets HSTS, `X-Frame-Options: DENY`,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`.
+A **nonce-based strict Content-Security-Policy** is now enforced in
+`middleware.ts` (per-request nonce + `strict-dynamic`; `connect-src` allows
+Supabase REST + Realtime `wss`). Verified at runtime: CSP header present, Next
+scripts nonced.
 
-### M2 — No rate limiting / abuse protection 🔴
-Public endpoints (`/register`, `/login`, `/api/intake/*`, `/api/support`) have no
-rate limiting. Risk: credential stuffing, signup spam, notification abuse.
-**Recommended:** Vercel’s built-in protection, or an Upstash/`@vercel/kv` limiter
-on auth + public POST routes. Not code-fixable without choosing an infra
-dependency — decide and implement before launch.
+### M2 — No rate limiting / abuse protection 🟡 (config, decided)
+Public endpoints have no app-level rate limiting. **Decision: use Vercel WAF +
+Supabase Auth limits** (no app dependency). Action items (dashboard, not code):
+- **Vercel → Firewall/WAF:** rate-limit rules on `/api/*`, especially
+  `/api/intake/email`, `/api/support`, `/api/insurance/register`,
+  `/api/cases/notify-submission`.
+- **Supabase → Auth → Rate Limits:** tune sign-up / sign-in / OTP. This is the
+  control for `/login` + `/register`, which call Supabase directly from the
+  browser and never reach our server (so they can't be limited in our code).
+Record chosen thresholds here once configured.
 
 ### M3 — Anonymous writes to `messages` / `activity_log` ✅
 (From earlier pass.) Insert policies were `WITH CHECK (true)` with no role clause;
@@ -89,12 +99,20 @@ policy. Fixed in `rls-fix-migration.sql`.
 
 | ID | Item | Severity | Status |
 |----|------|----------|--------|
-| O1 | **Next.js residual advisories** — DoS / cache-poisoning / conditional XSS/SSRF fixed only in **Next 15.5.x**. Requires a 14→15 major upgrade (async `cookies`/`headers`/`params` — breaking). | High (mostly DoS) | Planned upgrade + full test pass |
-| O2 | **Content-Security-Policy** not yet defined | Medium | Add a CSP header (needs allowlist for Supabase, fonts, images) |
-| M2 | **Rate limiting** | Medium | Choose infra, implement on auth/public routes |
+| O1 | **Next.js residual advisories** | High | ✅ Resolved — upgraded to Next 15.5.19. Only a transitive `postcss` (moderate, via next) remains. |
+| O2 | **Content-Security-Policy** | Medium | ✅ Done — nonce-based strict CSP in `middleware.ts` |
+| M2 | **Rate limiting** | Medium | 🟡 Decided: Vercel WAF + Supabase Auth limits (dashboard config; see M2 above) |
+| O3 | **At-rest PHI encryption** of `messages.content` | Compliance | ✅ Decision: satisfied by Supabase AES-256 disk encryption + signed **BAA** (see below). App-level column encryption rejected (breaks realtime/search). |
 | — | Phase 2/3 message RLS (post-into-stranger's-case, verified sender display) | Low | `docs/phase2-message-rls.md` |
-| — | At-rest PHI encryption of `messages.content` | Compliance | Decide with client |
 | — | Mobile/Expo dependency advisories (separate EAS build path) | Mostly build-time | Review at mobile release |
+
+## At-rest PHI encryption — decision (O3)
+Supabase encrypts all data at rest with **AES-256 at the disk level** on every
+project. For SANAD this satisfies at-rest encryption, **contingent on a signed
+Supabase BAA** (paid plan) — added to the launch checklists. Application-level
+column encryption of `messages.content` was considered and rejected: it breaks
+realtime chat rendering and search and adds key-management burden for little
+marginal benefit once disk encryption + BAA are in place.
 
 ---
 

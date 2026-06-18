@@ -155,12 +155,17 @@ Buckets are **private**; files are PHI and served only via signed URLs (web →
 
 ---
 
-## STEP 8 — Compliance decision
-**Owner: you + client · Blocker: decide before launch**
+## STEP 8 — Security & compliance (see SECURITY-AUDIT.md)
+**Owner: you + client · Blocker: before launch**
 
-- [ ] Decide whether at-rest encryption of `messages.content` (PHI in chat) is
-      required for compliance. TLS in transit is already in place; at-rest
-      encryption is not yet implemented.
+- [ ] **Run the security migrations** in Supabase (order):
+      `rls-fix-migration.sql`, `security-hardening-migration.sql`,
+      `storage-setup.sql`. These close the privilege-escalation + RLS holes.
+- [ ] **Sign a Supabase BAA** (paid plan). This + Supabase AES-256 disk
+      encryption is our at-rest PHI posture (decision recorded in
+      SECURITY-AUDIT.md; app-level column encryption intentionally not done).
+- [ ] **Rate limiting:** add Vercel WAF rules on `/api/*` and tune Supabase
+      Auth → Rate Limits (sign-up/sign-in). Record thresholds in SECURITY-AUDIT.md.
 - [ ] Confirm no secret/service-role key leaks into the client bundle.
 - [ ] Confirm Privacy Policy and Terms are current and linked.
 

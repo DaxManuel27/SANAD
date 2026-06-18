@@ -99,8 +99,14 @@ Current coverage is **thin** — pure-logic units only. Before calling this
 ## 6. Security & compliance
 
 - [x] Transport encryption (TLS) for chat and all traffic.
-- [ ] **At-rest PHI encryption** for `messages.content` — decide whether
-      required for compliance; not yet implemented (G.4).
+- [x] Security audit done — see `SECURITY-AUDIT.md` (privilege escalation ×2,
+      Next.js CVE, anon writes, RLS gaps, storage, CSP all fixed).
+- [ ] **Run security migrations** in Supabase: `rls-fix-migration.sql`,
+      `security-hardening-migration.sql`, `storage-setup.sql`.
+- [ ] **At-rest PHI**: sign a Supabase **BAA** (Supabase = AES-256 disk
+      encryption; decision in SECURITY-AUDIT.md — no app-level encryption).
+- [ ] **Rate limiting**: Vercel WAF on `/api/*` + Supabase Auth rate limits.
+- [x] Nonce-based CSP + security headers enforced (`middleware.ts`, `next.config.js`).
 - [ ] Confirm no service-role key or secret is exposed to the client bundle.
 - [ ] Privacy policy / Terms reviewed and linked (consent gate exists in app).
 
