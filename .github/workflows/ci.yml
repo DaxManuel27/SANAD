@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, release-prep]
+  pull_request:
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: typecheck + unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Typecheck (web)
+        run: npx tsc --noEmit
+
+      # Hard gate: unit tests (whatsapp/push transports + i18n parity).
+      # The RLS integration suite auto-skips here (no Supabase secrets) — see below.
+      - name: Unit tests
+        run: npm test
+
+      # Informational for now — lint isn't confirmed clean yet (see
+      # PRE-DEPLOY-CHECKLIST). Flip to a hard gate once it passes.
+      - name: Lint (non-blocking)
+        run: npm run lint
+        continue-on-error: true
+
+  # Optional: run the RLS integration tests against a dedicated TEST Supabase
+  # project. Disabled until the repo secrets below are configured. To enable,
+  # add RLS_SUPABASE_URL / _SERVICE_ROLE_KEY / _ANON_KEY as repo secrets and
+  # remove the `if: false`. NEVER point these at the production project — the
+  # suite creates and deletes temp users.
+  rls:
+    name: RLS integration (opt-in)
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: RLS tests
+        env:
+          SUPABASE_URL: ${{ secrets.RLS_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.RLS_SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.RLS_SUPABASE_ANON_KEY }}
+        run: npx jest tests/rls.integration.test.ts
