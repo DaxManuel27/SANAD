@@ -1,0 +1,8 @@
+{
+  "name": "@sanad/types",
+  "version": "1.0.0",
+  "description": "Shared TypeScript types for SANAD web and mobile",
+  "main": "index.ts",
+  "types": "index.ts",
+  "license": "MIT"
+}

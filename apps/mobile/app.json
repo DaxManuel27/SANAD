@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "SANAD",
+    "slug": "sanad-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "sanad",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1d4ed8"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "health.sanad.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1d4ed8"
+      },
+      "package": "health.sanad.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1d4ed8"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SANAD uses your photos to attach medical images and documents to your cases.",
+          "cameraPermission": "SANAD uses your camera to capture medical images and documents for your cases."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "SANAD uses your microphone to record voice messages in case chat."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

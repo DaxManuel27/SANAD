@@ -1,0 +1,20 @@
+The build compiles successfully. Here's a summary of everything completed in this session:
+
+**Phase C (BUPA/Chronic Disease):**
+- **C.4** — SLA compliance report added to `/admin/reports` with green/amber/red progress bars for the 24hr/48hr/96hr targets
+- **C.6** — Medication delivery status cards in `PatientDashboard` (delivery data now fetched with prescriptions, shows pending/dispatched/delivered/failed status pills)
+
+**Phase D (Partner Portal Maturity):**
+- **D.5** — Caregiver specialty and verification badge now shown in the assignment dropdown in admin case detail page
+- **D.7** — Sponsor type selector (Charity / Corporate Sponsor / Government) added to CharityPortal support modal; `sponsor_type` and `sponsor_name` fields written to `charity_support` table
+
+**Phase B (Arabic UI/RTL):**
+- Translations added to `CaregiverPortal`, `CharityPortal`, `InsurancePortal`, `CaseManagerPortal`, and `NursePortal` tab labels and key strings
+- `messages/en.json` and `messages/ar.json` expanded with `caregiver`, `charity`, `nurse`, `insurance`, and `caseManager` namespaces
+
+**Build fixes:**
+- ESLint config updated to declare `React` as a global (for `React.FormEvent` etc. without explicit import)
+- Mobile app excluded from TypeScript compilation (`apps/` added to `tsconfig.json` excludes)
+- Module-level `new Resend()` calls moved inside handlers to prevent build-time failures
+- All new API routes given `export const dynamic = "force-dynamic"`
+- Build now compiles clean with zero errors

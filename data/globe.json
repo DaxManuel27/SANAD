@@ -1,0 +1,101 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "United States"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-125, 50],
+          [-125, 25],
+          [-65, 25],
+          [-65, 50],
+          [-125, 50]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "Europe"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-10, 60],
+          [-10, 35],
+          [40, 35],
+          [40, 60],
+          [-10, 60]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "Asia"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [40, 70],
+          [40, 10],
+          [180, 10],
+          [180, 70],
+          [40, 70]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "Africa"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-20, 35],
+          [-20, -35],
+          [50, -35],
+          [50, 35],
+          [-20, 35]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "South America"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-80, 15],
+          [-80, -55],
+          [-35, -55],
+          [-35, 15],
+          [-80, 15]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "Australia"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110, -10],
+          [110, -45],
+          [155, -45],
+          [155, -10],
+          [110, -10]
+        ]]
+      }
+    }
+  ]
+} 
