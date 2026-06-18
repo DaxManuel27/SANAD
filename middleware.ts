@@ -25,6 +25,27 @@ const AUTH_ONLY_PUBLIC_ROUTES = ["/login", "/register", "/signin"];
 
 const SUPPORTED_LOCALES = ["en", "ar"] as const;
 
+// Build a strict, nonce-based Content-Security-Policy. The Supabase host is
+// allowed for REST (https) and Realtime (wss); inline styles are permitted
+// because Tailwind/Framer-Motion inject them. `strict-dynamic` lets Next's
+// nonce'd bootstrap load its own chunks while blocking any other script.
+function buildCsp(nonce: string): string {
+  const supabaseHost = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/^https?:\/\//, "");
+  const dev = process.env.NODE_ENV === "development";
+  return [
+    `default-src 'self'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    `style-src 'self' 'unsafe-inline'`,
+    `img-src 'self' data: blob:${supabaseHost ? ` https://${supabaseHost}` : ""} https://lh3.googleusercontent.com https://pbs.twimg.com https://images.unsplash.com https://logos-world.net`,
+    `font-src 'self' data:`,
+    `connect-src 'self'${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ""}`,
+    `frame-ancestors 'none'`,
+    `base-uri 'self'`,
+    `object-src 'none'`,
+    `form-action 'self'`,
+  ].join("; ");
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -35,7 +56,18 @@ export async function middleware(request: NextRequest) {
     pathname.match(/\.(svg|png|jpg|jpeg|gif|webp|ico|woff2?|ttf)$/);
   if (isStaticAsset) return NextResponse.next();
 
-  let response = NextResponse.next({ request });
+  // Per-request CSP nonce (edge runtime: use Web Crypto + btoa, not Buffer).
+  const nonce = btoa(crypto.randomUUID());
+  const csp = buildCsp(nonce);
+
+  // Forward the nonce + CSP on the request so Next applies the nonce to its own
+  // <script> tags; also enforce the CSP on every response we emit.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("content-security-policy", csp);
+
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("content-security-policy", csp);
 
   // Set default locale cookie if absent
   const localeCookie = request.cookies.get("locale")?.value;
@@ -55,7 +87,8 @@ export async function middleware(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
-          response = NextResponse.next({ request });
+          response = NextResponse.next({ request: { headers: requestHeaders } });
+          response.headers.set("content-security-policy", csp);
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options)
           );
