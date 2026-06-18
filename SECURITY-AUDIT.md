@@ -116,10 +116,14 @@ marginal benefit once disk encryption + BAA are in place.
 
 ---
 
-## Migrations to run (Supabase SQL Editor, in order)
-1. `supabase/rls-fix-migration.sql` (RLS coverage + message insert hardening)
-2. `supabase/security-hardening-migration.sql` (role-escalation fixes)
-3. `supabase/storage-setup.sql` (private buckets) — if not already re-run
+## Migrations — ✅ RUN & VERIFIED (2026-06-18)
+Applied and confirmed on the current Supabase project: role-escalation trigger
+active, RLS on for all previously-exposed tables, `messages` insert restricted to
+`from_user_id = auth.uid()`, storage buckets private.
+1. `supabase/rls-fix-migration.sql` (RLS coverage + message insert hardening) ✅
+2. `supabase/security-hardening-migration.sql` (role-escalation fixes) ✅
+3. `supabase/storage-setup.sql` (private buckets) ✅
+> Re-run this same set on any *new* Supabase project (e.g. a separate prod).
 
 ## Deploy note
 The `next` upgrade requires a fresh Vercel build. After deploy, verify login,

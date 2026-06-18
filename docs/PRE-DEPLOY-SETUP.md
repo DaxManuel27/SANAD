@@ -23,13 +23,13 @@ Companion docs: `SECURITY-AUDIT.md` (what was hardened), `DEPLOYMENT-TODO.md`,
 ## 1. Supabase — database & storage ⚡
 - ☐ Create the production Supabase project (choose a region appropriate for UAE
   PHI / data-residency expectations).
-- ☐ In the SQL Editor, run **all** migrations **in order**:
+- ☑ **DONE (verified 2026-06-18)** — all migrations run in order:
   `schema.sql` → `phase1..6,8,9,10,12` → `phase-c7` → `phase-remaining`
-  → **`storage-setup.sql`** (private buckets) → **`rls-fix-migration.sql`**
-  → **`security-hardening-migration.sql`**.
-  > The last three are the security fixes — **the privilege-escalation holes stay
-  > open until `security-hardening-migration.sql` runs.**
-- ☐ Verify RLS is ON for every PHI table:
+  → `storage-setup.sql` (private buckets) → `rls-fix-migration.sql`
+  → `security-hardening-migration.sql`. Confirmed: role-escalation trigger
+  active, RLS on for all PHI tables, messages insert = `from_user_id=auth.uid()`,
+  buckets private. (Re-run the same set on any *new* project.)
+- ☑ Verified — RLS is ON for every PHI table:
   ```sql
   select tablename, rowsecurity from pg_tables where schemaname='public'
    and tablename in ('cases','messages','documents','device_tokens',
@@ -37,10 +37,7 @@ Companion docs: `SECURITY-AUDIT.md` (what was hardened), `DEPLOYMENT-TODO.md`,
    'charity_preferences','external_reviewers') order by tablename;
   ```
   All should show `rowsecurity = true`.
-- ☐ Confirm the `documents` + `chat-attachments` buckets exist and are **private**:
-  ```sql
-  select id, public from storage.buckets;
-  ```
+- ☑ Verified — `documents` + `chat-attachments` buckets exist and are **private**.
 - ☐ Turn on point-in-time recovery / take a baseline backup.
 - ☐ Copy the project URL, **anon** key, and **service-role** key for §3.
 

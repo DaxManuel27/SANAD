@@ -101,7 +101,7 @@ Current coverage is **thin** — pure-logic units only. Before calling this
 - [x] Transport encryption (TLS) for chat and all traffic.
 - [x] Security audit done — see `SECURITY-AUDIT.md` (privilege escalation ×2,
       Next.js CVE, anon writes, RLS gaps, storage, CSP all fixed).
-- [ ] **Run security migrations** in Supabase: `rls-fix-migration.sql`,
+- [x] **Security migrations run & verified (2026-06-18)**: `rls-fix-migration.sql`,
       `security-hardening-migration.sql`, `storage-setup.sql`.
 - [ ] **At-rest PHI**: sign a Supabase **BAA** (Supabase = AES-256 disk
       encryption; decision in SECURITY-AUDIT.md — no app-level encryption).

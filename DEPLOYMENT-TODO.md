@@ -158,7 +158,7 @@ Buckets are **private**; files are PHI and served only via signed URLs (web →
 ## STEP 8 — Security & compliance (see SECURITY-AUDIT.md)
 **Owner: you + client · Blocker: before launch**
 
-- [ ] **Run the security migrations** in Supabase (order):
+- [x] **Security migrations run & verified (2026-06-18)** — Supabase (order):
       `rls-fix-migration.sql`, `security-hardening-migration.sql`,
       `storage-setup.sql`. These close the privilege-escalation + RLS holes.
 - [ ] **Sign a Supabase BAA** (paid plan). This + Supabase AES-256 disk
