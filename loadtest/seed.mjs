@@ -54,35 +54,45 @@ async function destroy() {
   console.log("Done.");
 }
 
-async function seed() {
-  console.log(`Seeding ${POOL} users against ${URL} ...`);
-  let ok = 0;
-  for (let i = 0; i < POOL; i++) {
-    const { data, error } = await admin.auth.admin.createUser({
-      email: email(i),
-      password: PASSWORD,
-      email_confirm: true,
-      user_metadata: { full_name: `Load Test ${i}`, phone: `+9715${String(i).padStart(7, "0")}` },
-    });
-    if (error) {
-      if (!/already/i.test(error.message)) console.warn(`user ${i}:`, error.message);
-      continue;
-    }
-    const userId = data.user.id;
-    // Give each user a case so read/realtime scenarios have data.
-    const { error: caseErr } = await admin.from("cases").insert({
-      user_id: userId,
-      title: `Load test case ${i}`,
-      medical_condition: "load-test",
-      detailed_description: "Synthetic case for load testing.",
-      urgency_level: "low",
-      status: "pending",
-    });
-    if (caseErr) console.warn(`case ${i}:`, caseErr.message);
-    ok++;
-    if (ok % 25 === 0) console.log(`  ${ok}/${POOL}`);
+// Create one user (+ a case). Returns 'created' | 'exists' | 'error'.
+async function createOne(i) {
+  const { data, error } = await admin.auth.admin.createUser({
+    email: email(i),
+    password: PASSWORD,
+    email_confirm: true,
+    user_metadata: { full_name: `Load Test ${i}`, phone: `+9715${String(i).padStart(7, "0")}` },
+  });
+  if (error) {
+    if (/already/i.test(error.message)) return "exists";
+    console.warn(`user ${i}:`, error.message);
+    return "error";
   }
-  console.log(`Seeded ~${ok} users. Login: ${email(0)} .. ${email(POOL - 1)} / ${PASSWORD}`);
+  // Give each user a case so read/realtime scenarios have data.
+  const { error: caseErr } = await admin.from("cases").insert({
+    user_id: data.user.id,
+    title: `Load test case ${i}`,
+    medical_condition: "load-test",
+    detailed_description: "Synthetic case for load testing.",
+    urgency_level: "low",
+    status: "pending",
+  });
+  if (caseErr) console.warn(`case ${i}:`, caseErr.message);
+  return "created";
+}
+
+async function seed() {
+  const CONC = parseInt(process.env.LOADTEST_CONCURRENCY || "10", 10);
+  console.log(`Seeding ${POOL} users against ${URL} (concurrency ${CONC}) ...`);
+  let created = 0, exists = 0;
+  for (let start = 0; start < POOL; start += CONC) {
+    const batch = [];
+    for (let i = start; i < Math.min(start + CONC, POOL); i++) batch.push(createOne(i));
+    const results = await Promise.all(batch);
+    created += results.filter((r) => r === "created").length;
+    exists += results.filter((r) => r === "exists").length;
+    console.log(`  ${Math.min(start + CONC, POOL)}/${POOL} done (created ${created}, existing ${exists})`);
+  }
+  console.log(`Done — created ${created}, already existed ${exists}. Login: ${email(0)} .. ${email(POOL - 1)} / ${PASSWORD}`);
 }
 
 (DELETE ? destroy() : seed()).catch((e) => {

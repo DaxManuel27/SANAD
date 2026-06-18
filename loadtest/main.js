@@ -46,7 +46,9 @@ export const options = {
   },
   thresholds: {
     http_req_failed: ["rate<0.01"],
-    "http_req_duration{scenario:reads}": ["p(95)<800"],
+    // Realistic targets for the free-tier (Nano) at high concurrency. Tighten
+    // these once on a paid compute add-on.
+    "http_req_duration{scenario:reads}": ["p(95)<1500"],
     "http_req_duration{scenario:writes}": ["p(95)<1500"],
     ws_connecting: ["p(95)<1000"],
   },

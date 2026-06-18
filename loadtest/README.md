@@ -57,6 +57,23 @@ SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node loadtest/seed.mjs --delete
 ```
 Deletes the `loadtest+*` users; their cases cascade via FK.
 
+## Free-tier baseline (measured 2026-06-18)
+
+Against the Supabase **free tier (Nano compute)**, fresh/empty DB:
+
+| Test | Result |
+|---|---|
+| HTTP, 200 concurrent VUs (60/15/25 reads/writes/realtime) | 100% checks pass, **0.09% errors**; p50 **169ms**, p90 718ms, **p95 1.16s** |
+| Realtime cap (`realtime-cap.js`, ramp to 300 WS) | **~200 concurrent connection ceiling** (hard cap) — 201st rejected |
+
+Takeaways:
+- Free-tier **hard ceiling = ~200 concurrent Realtime connections** (each open chat = 1).
+- HTTP compute (Nano) serves 200 concurrent at sub-second median; it *degrades*
+  (soft) beyond that, and reads slow as `cases` grows **without** the
+  `(user_id, created_at)` index — added in `supabase/perf-indexes-migration.sql`.
+- Upgrade trigger: move to a paid compute add-on (HTTP latency) + Pro (raises the
+  Realtime cap) as real concurrency climbs.
+
 ## Notes / tuning
 - If `writes` returns 4xx, align the insert payload in `main.js` (`writes()`)
   with your actual NOT NULL columns on `cases`.
