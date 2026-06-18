@@ -1,4 +1,11 @@
-# Phase 2 — Case-participation RLS for `messages` (deferred)
+# Message-security follow-ups (deferred)
+
+Covers two tracked items layered on Phase 1 (`from_user_id = auth.uid()`, done):
+**Phase 2** — case-participation RLS; **Phase 3** — verified sender display.
+
+---
+
+## Phase 2 — Case-participation RLS for `messages`
 
 **Status:** planned, not yet implemented.
 **Prereq:** Phase 1 (`from_user_id = auth.uid()` insert check) — done, in
@@ -101,3 +108,70 @@ Add as SQL or an integration test (e.g. supabase-js with two seeded users):
 ## Estimated effort
 ~Half a day, dominated by resolving the insurance link + charity ordering and
 writing the regression tests.
+
+---
+
+# Phase 3 — Display a verified sender (`from_name` hardening)
+
+**Status:** planned, not yet implemented.
+
+## The residual issue
+After Phase 1, `from_user_id` is the real, DB-enforced sender. But the UI renders
+the free-text `from_name` (e.g. `CaseChat.tsx:264`), which the inserting client
+sets. So a sender could type `from_name = "Dr. SANAD (verified)"` and the
+recipient's chat would show that label even though it's attacker-controlled.
+
+## Proportionate-risk note (why this is not urgent)
+A case chat thread is between the patient and SANAD staff. A patient can only
+insert into **their own** case (enforced once Phase 2 lands), so the blast radius
+is: a patient could spoof a display name **to the staff handling their own case**.
+They cannot reach other patients or other cases. Real-world impact is low — this
+is polish/defense-in-depth, not an open hole.
+
+## Key constraint discovered
+You can't simply embed `profiles!from_user_id(full_name, role)` in the chat
+query: `profiles` RLS only allows reading your **own** row (plus charity→patient,
+insurance→member, admin→all). A patient viewing a staff message would get `null`.
+So verified sender info must come from a narrow `SECURITY DEFINER` accessor that
+returns ONLY safe columns (never the full profile row — that holds phone,
+nationality, emirate, etc., and RLS can't do column-level filtering).
+
+## Recommended approach — `SECURITY DEFINER` label accessor
+```sql
+create or replace function public.message_sender_labels(ids uuid[])
+returns table (id uuid, full_name text, role text)
+language sql security definer stable
+set search_path = public
+as $$
+  select id, full_name, role from public.profiles where id = any(ids);
+$$;
+-- returns name + role only; safe to expose. Grant execute to authenticated.
+```
+Then in chat:
+1. After loading messages, collect distinct `from_user_id`s and
+   `supabase.rpc("message_sender_labels", { ids })` → map.
+2. Render the **verified** `full_name` + a role badge (e.g. "SANAD Staff" when
+   `role in (admin,case_manager,nurse,caregiver)"), NOT `m.from_name`.
+3. On realtime INSERT, resolve any new sender id not already in the map.
+
+### Why not a BEFORE INSERT trigger to overwrite `from_name`?
+Considered and rejected: a trigger that stamps `from_name`/`from_role` from the
+sender's profile would also fire on service-role notification inserts — which set
+`from_user_id` to a staff id but intentionally brand `from_name` as
+"SANAD Care Team". The trigger would clobber that branding. The read-time RPC
+keeps system branding intact while still showing verified identity for chat.
+
+## Surfaces to update
+- [ ] `components/sanad/CaseChat.tsx` — line ~264 render + load/realtime resolve
+- [ ] `apps/mobile/app/cases/[id]/chat.tsx` — `from_name` render
+- [ ] messages **inbox** views (web dashboard + mobile messages tab) — these show
+      service-role notifications (`from_user_id` null → keep `from_name`, trusted),
+      so only chat-style `from_user_id`-bearing rows need the verified label.
+
+## Tests
+- [ ] A peer-set `from_name` is NOT shown; the verified profile name is.
+- [ ] Staff messages show the role badge; patient messages don't.
+- [ ] System notifications (`from_user_id` null) still show their branded name.
+
+## Estimated effort
+~2–3 hours: the SQL accessor + the web chat render, then mirror in mobile.
