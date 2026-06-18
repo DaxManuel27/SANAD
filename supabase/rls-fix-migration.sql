@@ -122,12 +122,17 @@ create policy "external_reviewers_staff_all"
 -- (Follow-up: further restrict messages to from_user_id = auth.uid() and
 --  case participation once all insert sites are verified to set from_user_id.)
 -- ============================================================
+-- messages: authenticated users may only insert messages stamped with their own
+-- identity (from_user_id = themselves). Closes message forgery/impersonation.
+-- Verified non-breaking: all 9 user-session insert sites set from_user_id to the
+-- sender; the 3 service-role sites (notify, insurance link/register) bypass RLS.
+-- (Phase 2 — case-participation check — is documented in docs/phase2-message-rls.md.)
 drop policy if exists "Anyone can send messages" on public.messages;
 drop policy if exists "messages_authenticated_insert" on public.messages;
 create policy "messages_authenticated_insert"
   on public.messages for insert
   to authenticated
-  with check (true);
+  with check (from_user_id = auth.uid());
 
 drop policy if exists "System can insert activity" on public.activity_log;
 drop policy if exists "activity_log_authenticated_insert" on public.activity_log;
