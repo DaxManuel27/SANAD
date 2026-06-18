@@ -5,7 +5,7 @@ import { createClient } from "@/libs/supabase/server";
 export const metadata = { title: "Case Manager · SANAD" };
 
 export default async function CaseManagerLayout({ children }: { children: ReactNode }) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirect=/case-manager");
 

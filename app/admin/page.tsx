@@ -14,7 +14,7 @@ import {
 export const metadata = { title: "Admin · SANAD" };
 
 async function getStats() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const [
     { count: usersCount },

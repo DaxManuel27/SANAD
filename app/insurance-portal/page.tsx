@@ -3,7 +3,7 @@ import { createClient } from "@/libs/supabase/server";
 import InsurancePortal from "@/components/sanad/InsurancePortal";
 
 export default async function InsurancePortalPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

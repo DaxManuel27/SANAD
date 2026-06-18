@@ -7,9 +7,10 @@ import { sendNotification } from "@/libs/notify";
 // Government TTT (Treatment Travel Abroad) — SANADEE "Key source of business".
 // Marks a case as routed for treatment abroad and records the government funding
 // route via charity_support (sponsor_type = 'government'). Admin / case_manager only.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP;
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

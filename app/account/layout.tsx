@@ -12,7 +12,7 @@ export default async function LayoutAccount({
 }: {
   children: ReactNode;
 }) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const {
     data: { user },

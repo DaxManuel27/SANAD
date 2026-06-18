@@ -2,8 +2,9 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { createClient } from "@/libs/supabase/server";
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const supabase = createClient();
+export async function GET(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP;
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -17,8 +18,9 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   return NextResponse.json(reviewers || []);
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
-  const supabase = createClient();
+export async function POST(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP;
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -37,8 +39,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   return NextResponse.json(data);
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const supabase = createClient();
+export async function PATCH(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP;
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

@@ -7,7 +7,7 @@ import { sendNotification } from "@/libs/notify";
 // text message/WhatsApp + email to the patient as soon as a case is logged,
 // ahead of the 24hr nurse-contact SLA).
 export async function POST(req: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

@@ -3,7 +3,7 @@ import { createClient } from "@/libs/supabase/server";
 import NursePortal from "@/components/sanad/NursePortal";
 
 export default async function NursePage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

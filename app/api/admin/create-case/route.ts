@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // because cases RLS only allows users to insert their own cases.
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

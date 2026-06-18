@@ -15,12 +15,13 @@ const nextConfig = {
     dirs: ["app", "components", "libs", "i18n"],
   },
   images: {
-    domains: [
-      // NextJS <Image> component needs to whitelist domains for src={}
-      "lh3.googleusercontent.com",
-      "pbs.twimg.com",
-      "images.unsplash.com",
-      "logos-world.net",
+    // NextJS <Image> needs an allowlist for remote src. (domains[] is deprecated
+    // in Next 15 in favor of remotePatterns.)
+    remotePatterns: [
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      { protocol: "https", hostname: "pbs.twimg.com" },
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "logos-world.net" },
     ],
   },
   // Baseline security headers applied to every response.

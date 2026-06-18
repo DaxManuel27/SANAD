@@ -5,11 +5,12 @@ import CaseReviewPanel from "./CaseReviewPanel";
 export const metadata = { title: "Case Review · Admin · SANAD" };
 
 export default async function AdminCaseDetailPage({
-  params,
+  params: paramsP,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const supabase = createClient();
+  const params = await paramsP;
+  const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");

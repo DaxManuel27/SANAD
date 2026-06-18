@@ -49,8 +49,9 @@ const reviewTypeLabel: Record<string, string> = {
   assignment: "Caregiver Assigned",
 };
 
-export default async function CaseStatus({ params }: { params: { id: string } }) {
-  const supabase = createClient();
+export default async function CaseStatus({ params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP;
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

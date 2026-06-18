@@ -10,7 +10,7 @@ type AllowedRole = (typeof ALLOWED_ROLES)[number];
 
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

@@ -5,7 +5,7 @@ import { createClient } from "@/libs/supabase/server";
 export const metadata = { title: "Call Centre · SANAD" };
 
 export default async function AgentLayout({ children }: { children: ReactNode }) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirect=/agent");
 

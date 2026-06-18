@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // platform, call centre, or email). Inbound emails that couldn't be matched
 // to a patient land here for manual conversion or dismissal.
 export default async function AdminEmailIntakePage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: intakes, error } = await supabase
     .from("email_intakes")

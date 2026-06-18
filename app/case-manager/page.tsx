@@ -3,7 +3,7 @@ import { createClient } from "@/libs/supabase/server";
 import CaseManagerPortal from "@/components/sanad/CaseManagerPortal";
 
 export default async function CaseManagerPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

@@ -7,7 +7,7 @@ import Link from "next/link";
 export const metadata = { title: "Insurance Partners · Admin · SANAD" };
 
 export default async function AdminInsurancePage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // Fetch pending approval insurance companies
   const { data: pendingInsurers } = await supabase

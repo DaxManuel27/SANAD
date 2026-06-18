@@ -4,7 +4,7 @@ import HcoReferralForm from "./HcoReferralForm";
 export const metadata = { title: "New Case (HCO Referral) · Admin · SANAD" };
 
 export default async function AdminNewCasePage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: patients } = await supabase
     .from("profiles")

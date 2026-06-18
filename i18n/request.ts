@@ -9,7 +9,7 @@ function isSupported(locale: string): locale is Locale {
 }
 
 export default getRequestConfig(async () => {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const raw = cookieStore.get("locale")?.value ?? "en";
   const locale: Locale = isSupported(raw) ? raw : "en";
 

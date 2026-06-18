@@ -37,11 +37,12 @@ const URGENCY_COLORS: Record<string, string> = {
 };
 
 export default async function AdminPatientDetailPage({
-  params,
+  params: paramsP,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const supabase = createClient();
+  const params = await paramsP;
+  const supabase = await createClient();
 
   const {
     data: { user },

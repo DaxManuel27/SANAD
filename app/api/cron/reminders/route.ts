@@ -10,7 +10,7 @@ import { sendNotification } from "@/libs/notify";
 // WhatsApp when configured), and marks overdue lab_schedules automatically.
 export async function POST(req: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const adminSupabase = createAdminClient();
 
     // Verify cron secret or admin session

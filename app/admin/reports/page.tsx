@@ -48,7 +48,7 @@ function groupCaregiverPerf(
 }
 
 export default async function AdminReportsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // Case financials
   const { data: financials } = await supabase

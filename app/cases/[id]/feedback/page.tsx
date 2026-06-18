@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Star, CheckCircle2, ArrowLeft, Loader2 } from "lucide-react";
@@ -45,7 +45,8 @@ function StarRating({
   );
 }
 
-export default function FeedbackPage({ params }: { params: { id: string } }) {
+export default function FeedbackPage({ params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = use(paramsP);
   const router = useRouter();
   const [caregiverRating, setCaregiverRating] = useState(0);
   const [qualityRating, setQualityRating] = useState(0);

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // patient access channels alongside the platform and email). Agents log
 // inbound calls as cases on behalf of patients.
 export default async function AgentPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: cases } = await supabase
     .from("cases")

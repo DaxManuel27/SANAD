@@ -7,11 +7,12 @@ export const metadata = { title: "Patients · Admin · SANAD" };
 type SearchParams = { q?: string; emirate?: string };
 
 export default async function AdminPatientsPage({
-  searchParams,
+  searchParams: spP,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
-  const supabase = createClient();
+  const searchParams = await spP;
+  const supabase = await createClient();
 
   let query = supabase
     .from("profiles")

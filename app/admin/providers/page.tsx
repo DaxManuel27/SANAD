@@ -8,11 +8,12 @@ export const metadata = { title: "Providers · Admin · SANAD" };
 type SearchParams = { q?: string; verified?: string; network?: string };
 
 export default async function AdminProvidersPage({
-  searchParams,
+  searchParams: spP,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
-  const supabase = createClient();
+  const searchParams = await spP;
+  const supabase = await createClient();
 
   let query = supabase
     .from("providers")

@@ -6,7 +6,7 @@ import { sendNotification } from "@/libs/notify";
 // Notification fan-out for client components (libs/notify is server-only).
 // Restricted to staff roles; patients/partners never send through this.
 export async function POST(req: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

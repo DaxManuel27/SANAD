@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 // and stamps the case with intake_channel = 'call_centre'.
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

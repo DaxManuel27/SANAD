@@ -7,7 +7,7 @@ import { sendNotification } from "@/libs/notify";
 // Admin triage of the email-intake queue: convert a pending intake into a
 // case (linking it to a patient) or dismiss it.
 export async function POST(req: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

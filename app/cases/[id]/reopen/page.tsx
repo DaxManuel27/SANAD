@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, RotateCcw, Loader2, CheckCircle } from "lucide-react";
 
-export default function ReopenCasePage({ params }: { params: { id: string } }) {
+export default function ReopenCasePage({ params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = use(paramsP);
   const router = useRouter();
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);

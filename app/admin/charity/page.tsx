@@ -6,7 +6,7 @@ import CharityActions from "./CharityActions";
 export const metadata = { title: "Charity matching · Admin · SANAD" };
 
 export default async function AdminCharityPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // Cases needing charity review: payment_method = 'charity' OR status = 'pending'.
   const { data: cases, error } = await supabase

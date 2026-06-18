@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // Called by cron or admin to send overdue follow-up notifications
 export async function POST(req: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const adminSupabase = createAdminClient();
 
     // Verify caller is admin (or cron secret)
