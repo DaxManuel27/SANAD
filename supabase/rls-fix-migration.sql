@@ -1,0 +1,113 @@
+-- SANAD — RLS coverage fix
+-- Run in the Supabase SQL Editor (idempotent; safe to re-run).
+--
+-- Closes gaps found in the RLS coverage audit:
+--   • case_feedback, prescription_deliveries, charity_preferences were created
+--     by phase-remaining-migration.sql WITHOUT enabling RLS — meaning the public
+--     anon key could read/write every row (PHI exposure). Enable RLS + policies.
+--   • device_tokens, external_reviewers had RLS enabled but NO policy (locked to
+--     service-role only). Add the intended access policies.
+
+-- Shared staff helper (also defined in storage-setup.sql; re-declared so this
+-- migration is self-contained).
+create or replace function public.is_sanad_staff()
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid()
+      and p.role in ('admin', 'case_manager', 'nurse', 'caregiver')
+  );
+$$;
+
+-- ============================================================
+-- case_feedback — patient owns their feedback; staff can read.
+-- ============================================================
+alter table public.case_feedback enable row level security;
+
+drop policy if exists "case_feedback_patient_all" on public.case_feedback;
+create policy "case_feedback_patient_all"
+  on public.case_feedback for all
+  to authenticated
+  using (patient_id = auth.uid())
+  with check (patient_id = auth.uid());
+
+drop policy if exists "case_feedback_staff_select" on public.case_feedback;
+create policy "case_feedback_staff_select"
+  on public.case_feedback for select
+  to authenticated
+  using (public.is_sanad_staff());
+
+-- ============================================================
+-- prescription_deliveries — staff manage; patient reads their own
+-- (delivery → prescription → case → patient).
+-- ============================================================
+alter table public.prescription_deliveries enable row level security;
+
+drop policy if exists "prescription_deliveries_staff_all" on public.prescription_deliveries;
+create policy "prescription_deliveries_staff_all"
+  on public.prescription_deliveries for all
+  to authenticated
+  using (public.is_sanad_staff())
+  with check (public.is_sanad_staff());
+
+drop policy if exists "prescription_deliveries_patient_select" on public.prescription_deliveries;
+create policy "prescription_deliveries_patient_select"
+  on public.prescription_deliveries for select
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.prescriptions pr
+      join public.cases c on c.id = pr.case_id
+      where pr.id = prescription_deliveries.prescription_id
+        and c.user_id = auth.uid()
+    )
+  );
+
+-- ============================================================
+-- charity_preferences — charity owns its row; staff can read (for matching).
+-- ============================================================
+alter table public.charity_preferences enable row level security;
+
+drop policy if exists "charity_preferences_owner_all" on public.charity_preferences;
+create policy "charity_preferences_owner_all"
+  on public.charity_preferences for all
+  to authenticated
+  using (charity_id = auth.uid())
+  with check (charity_id = auth.uid());
+
+drop policy if exists "charity_preferences_staff_select" on public.charity_preferences;
+create policy "charity_preferences_staff_select"
+  on public.charity_preferences for select
+  to authenticated
+  using (public.is_sanad_staff());
+
+-- ============================================================
+-- device_tokens — RLS was on but had no policy. Users manage their own tokens.
+-- ============================================================
+alter table public.device_tokens enable row level security;
+
+drop policy if exists "device_tokens_owner_all" on public.device_tokens;
+create policy "device_tokens_owner_all"
+  on public.device_tokens for all
+  to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- ============================================================
+-- external_reviewers — RLS was on but had no policy. SANAD staff manage the
+-- external committee workflow.
+-- ============================================================
+alter table public.external_reviewers enable row level security;
+
+drop policy if exists "external_reviewers_staff_all" on public.external_reviewers;
+create policy "external_reviewers_staff_all"
+  on public.external_reviewers for all
+  to authenticated
+  using (public.is_sanad_staff())
+  with check (public.is_sanad_staff());
