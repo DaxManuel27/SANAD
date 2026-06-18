@@ -111,3 +111,27 @@ create policy "external_reviewers_staff_all"
   to authenticated
   using (public.is_sanad_staff())
   with check (public.is_sanad_staff());
+
+-- ============================================================
+-- Tighten over-permissive INSERT policies from schema.sql.
+-- They were `WITH CHECK (true)` with no role clause, so the public anon key
+-- could insert arbitrary rows (forge messages / pollute the activity log).
+-- Restrict to authenticated requests; service-role writes (notify layer)
+-- bypass RLS and are unaffected. Legitimate client inserts are all
+-- authenticated, so this is non-breaking.
+-- (Follow-up: further restrict messages to from_user_id = auth.uid() and
+--  case participation once all insert sites are verified to set from_user_id.)
+-- ============================================================
+drop policy if exists "Anyone can send messages" on public.messages;
+drop policy if exists "messages_authenticated_insert" on public.messages;
+create policy "messages_authenticated_insert"
+  on public.messages for insert
+  to authenticated
+  with check (true);
+
+drop policy if exists "System can insert activity" on public.activity_log;
+drop policy if exists "activity_log_authenticated_insert" on public.activity_log;
+create policy "activity_log_authenticated_insert"
+  on public.activity_log for insert
+  to authenticated
+  with check (true);
