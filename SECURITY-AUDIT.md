@@ -116,12 +116,13 @@ marginal benefit once disk encryption + BAA are in place.
 
 ---
 
-## Migrations — RUN order (Supabase SQL Editor)
-1. `supabase/rls-fix-migration.sql` (RLS coverage + message insert hardening) ✅ run & verified 2026-06-18
-2. `supabase/security-hardening-migration.sql` (role-escalation fixes) ✅ run & verified 2026-06-18
-3. `supabase/storage-setup.sql` (private buckets) ✅ run & verified 2026-06-18
-4. `supabase/rls-recursion-fix-migration.sql` (profiles RLS recursion) ⏳ **RUN THIS**
-> Re-run this same set on any *new* Supabase project (e.g. a separate prod).
+## Migrations — ✅ ALL RUN (2026-06-18) on the current project
+1. `supabase/rls-fix-migration.sql` (RLS coverage + message insert hardening) ✅
+2. `supabase/security-hardening-migration.sql` (role-escalation fixes) ✅
+3. `supabase/storage-setup.sql` (private buckets) ✅
+4. `supabase/rls-recursion-fix-migration.sql` (profiles RLS recursion) ✅
+5. `supabase/perf-indexes-migration.sql` (cases read indexes) ✅
+> Re-run this same set, in order, on any *new* Supabase project (e.g. a separate prod).
 
 ### M6 — Infinite recursion in `profiles` RLS (found via load test) ✅ fix written
 The "Admins can view/update all profiles" policies queried `profiles` inside a
