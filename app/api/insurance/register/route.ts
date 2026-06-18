@@ -37,8 +37,10 @@ export async function POST(req: Request) {
   const userId = authData.user?.id;
   if (!userId) return NextResponse.json({ error: "Failed to create user" }, { status: 500 });
 
-  // Create profile
-  await adminSupabase.from("profiles").insert({
+  // Upsert profile. The handle_new_user trigger already created a row with
+  // role='patient' (it no longer trusts client metadata), so we must upsert to
+  // set the real role via the service-role client.
+  await adminSupabase.from("profiles").upsert({
     id: userId,
     full_name: company_name,
     phone: phone || null,
