@@ -14,7 +14,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 
-const URL = process.env.SUPABASE_URL;
+const URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const POOL = parseInt(process.env.LOADTEST_POOL || "50", 10);
 const PASSWORD = process.env.LOADTEST_PASSWORD || "LoadTest123!";

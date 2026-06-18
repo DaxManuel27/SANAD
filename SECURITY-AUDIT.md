@@ -116,14 +116,20 @@ marginal benefit once disk encryption + BAA are in place.
 
 ---
 
-## Migrations — ✅ RUN & VERIFIED (2026-06-18)
-Applied and confirmed on the current Supabase project: role-escalation trigger
-active, RLS on for all previously-exposed tables, `messages` insert restricted to
-`from_user_id = auth.uid()`, storage buckets private.
-1. `supabase/rls-fix-migration.sql` (RLS coverage + message insert hardening) ✅
-2. `supabase/security-hardening-migration.sql` (role-escalation fixes) ✅
-3. `supabase/storage-setup.sql` (private buckets) ✅
+## Migrations — RUN order (Supabase SQL Editor)
+1. `supabase/rls-fix-migration.sql` (RLS coverage + message insert hardening) ✅ run & verified 2026-06-18
+2. `supabase/security-hardening-migration.sql` (role-escalation fixes) ✅ run & verified 2026-06-18
+3. `supabase/storage-setup.sql` (private buckets) ✅ run & verified 2026-06-18
+4. `supabase/rls-recursion-fix-migration.sql` (profiles RLS recursion) ⏳ **RUN THIS**
 > Re-run this same set on any *new* Supabase project (e.g. a separate prod).
+
+### M6 — Infinite recursion in `profiles` RLS (found via load test) ✅ fix written
+The "Admins can view/update all profiles" policies queried `profiles` inside a
+profiles policy (42P17 recursion). Because other tables gate on
+`EXISTS (SELECT FROM profiles WHERE id=auth.uid() AND role …)`, **every
+role-checked read returned HTTP 500** — not just under load; this broke reads
+for all users. Fixed by moving the admin check into a SECURITY DEFINER
+`is_sanad_admin()` (mirrors `is_sanad_staff()`). Apply migration #4 above.
 
 ## Deploy note
 The `next` upgrade requires a fresh Vercel build. After deploy, verify login,

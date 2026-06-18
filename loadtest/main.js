@@ -18,8 +18,8 @@ import http from "k6/http";
 import ws from "k6/ws";
 import { check, sleep, fail } from "k6";
 
-const SUPABASE_URL = __ENV.SUPABASE_URL;
-const ANON = __ENV.SUPABASE_ANON_KEY;
+const SUPABASE_URL = __ENV.SUPABASE_URL || __ENV.NEXT_PUBLIC_SUPABASE_URL;
+const ANON = __ENV.SUPABASE_ANON_KEY || __ENV.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const PASSWORD = __ENV.LOADTEST_PASSWORD || "LoadTest123!";
 const PREFIX = __ENV.LOADTEST_USER_PREFIX || "loadtest";
 const POOL = parseInt(__ENV.AUTH_POOL_SIZE || "50", 10);
@@ -81,7 +81,10 @@ export function reads(data) {
     `${SUPABASE_URL}/rest/v1/cases?select=id,title,status,urgency_level,created_at&order=created_at.desc&limit=20`,
     { headers: authHeaders(a.token), tags: { scenario: "reads" } }
   );
-  check(res, { "reads 200": (r) => r.status === 200 });
+  // PostgREST returns 200 for full collections and 206 (Partial Content) for
+  // limit/range queries — both are success. A real failure is 4xx/5xx.
+  check(res, { "reads 2xx": (r) => r.status >= 200 && r.status < 300 });
+  if (res.status >= 400) console.error(`read ${res.status}: ${res.body}`);
   sleep(Math.random() * 2 + 1);
 }
 
