@@ -53,7 +53,6 @@ export async function POST(req: Request) {
             (fu.notes ? `\n\n${fu.notes}` : "") +
             `\n\nPlease log in to your SANAD dashboard to view your case status and respond.`,
           relatedCaseId: caseId,
-          ctaLabel: "View My Case",
           whatsappKind: "satisfaction",
         });
 

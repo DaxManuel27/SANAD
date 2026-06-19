@@ -4,8 +4,8 @@ import { createAdminClient } from "@/libs/supabase/admin";
 import { sendNotification } from "@/libs/notify";
 
 // Email-to-case intake (SANADEE access channels: platform / call centre /
-// email). Receives inbound email via a forwarding webhook (e.g. Resend
-// inbound or any provider that can POST JSON) secured by a shared secret.
+// email). Receives inbound email via a forwarding webhook (any provider that
+// can POST JSON — e.g. a mailbox forwarder) secured by a shared secret.
 //
 // Payload: { from, fromName?, subject?, text? | html? }
 // - Sender matches a patient profile → a pending case is created and the
@@ -93,7 +93,6 @@ export async function POST(req: Request) {
         `Thank you for contacting SANAD by email. We've opened a case "${subject}" from your message. ` +
         `A SANAD nurse will contact you within 24 hours. You can track progress from your dashboard.`,
       relatedCaseId: caseRow.id,
-      ctaLabel: "Track My Case",
     });
 
     return NextResponse.json({ ok: true, matched: true, caseId: caseRow.id });

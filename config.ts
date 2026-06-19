@@ -9,13 +9,9 @@ const config = {
     "SANAD connects patients, caregivers, and charitable organizations on a single platform to provide accessible healthcare for all.",
   // REQUIRED (no https://, not trialing slash at the end, just the naked domain)
   domainName: "sanad.health",
-  resend: {
-    // REQUIRED — Email 'From' field to be used when sending magic login links
-    fromNoReply: `SANAD Healthcare <noreply@sanad.health>`,
-    // REQUIRED — Email 'From' field to be used when sending other emails, like case updates and reminders
-    fromAdmin: `SANAD Support Team <support@sanad.health>`,
-    // Email shown to customer if need support.
-    supportEmail: "support@sanad.health",
+  support: {
+    // Support contact address shown in SEO metadata / support copy.
+    email: "support@sanad.health",
   },
   colors: {
     // REQUIRED — The DaisyUI theme to use (added to the main layout.js). Leave blank for default (light & dark mode). If you any other theme than light/dark, you need to add it in config.tailwind.js in daisyui.themes.

@@ -93,8 +93,6 @@ export async function POST(req: Request) {
         content: `An abnormal result for ${lab.test_name} was flagged on case "${caseTitle}". Per the chronic-care workflow, a new doctor consultation should be arranged within 1 week. ${notes ? `\n\nNurse note: ${notes}` : ""}`,
         isUrgent: true,
         relatedCaseId: caseId,
-        ctaLabel: "Open Case Manager Portal",
-        ctaUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://sanad.health"}/case-manager`,
       });
     }
   }

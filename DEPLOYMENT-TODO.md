@@ -61,9 +61,9 @@ silently fall back to email/in-app only.
       CM update, lab result, Rx reminder, satisfaction) and set the per-kind `TWILIO_CONTENT_*_EN/_AR` SIDs.
       *(Template approval is not instant — start this early.)*
 
-### 3b. Email (Resend)
-- [ ] Verify the sending domain in Resend.
-- [ ] Get the production `RESEND_API_KEY`.
+### 3b. Email
+- Removed from the stack. The app sends no provider email — notifications go
+  via in-app + WhatsApp + push. Nothing to provision here.
 
 ### 3c. Storage (Supabase Storage — no AWS needed)
 File uploads use Supabase Storage, not S3/CloudFront. No AWS account is required.
@@ -116,7 +116,6 @@ Buckets are **private**; files are PHI and served only via signed URLs (web →
   NEXT_PUBLIC_SUPABASE_URL=
   NEXT_PUBLIC_SUPABASE_ANON_KEY=
   SUPABASE_SERVICE_ROLE_KEY=
-  RESEND_API_KEY=
   CRON_SECRET=
   TWILIO_ACCOUNT_SID=
   TWILIO_AUTH_TOKEN=

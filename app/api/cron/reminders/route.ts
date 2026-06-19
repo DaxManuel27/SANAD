@@ -189,7 +189,6 @@ export async function POST(req: Request) {
             `We'd love to hear how your treatment journey went for "${caseTitle}". ` +
             `Your feedback helps SANAD improve care for everyone in the UAE.`,
           relatedCaseId: caseId,
-          ctaLabel: "Leave Feedback",
           whatsappKind: "satisfaction",
         });
         satisfactionRemindersSent++;

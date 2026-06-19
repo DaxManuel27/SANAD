@@ -82,7 +82,7 @@ export const renderSchemaTags = () => {
           url: `https://${config.domainName}/`,
           areaServed: "AE",
           availableLanguage: ["en", "ar"],
-          email: config.resend.supportEmail,
+          email: config.support.email,
         }),
       }}
     ></script>

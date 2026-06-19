@@ -111,7 +111,6 @@ export async function POST(req: Request) {
       `Thank you for contacting SANAD by email. We've opened a case "${subject}" from your message. ` +
       `A SANAD nurse will contact you within 24 hours. You can track progress from your dashboard.`,
     relatedCaseId: caseRow.id,
-    ctaLabel: "Track My Case",
   });
 
   return NextResponse.json({ ok: true, caseId: caseRow.id });

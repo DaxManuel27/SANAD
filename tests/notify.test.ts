@@ -30,7 +30,6 @@ jest.mock("@/libs/supabase/admin", () => ({
 }));
 
 // Avoid import-time side effects / network from the other channels.
-jest.mock("@/libs/resend", () => ({ sendEmail: jest.fn(async () => ({})) }));
 jest.mock("@/libs/push", () => ({ sendExpoPush: jest.fn(async () => ({ sent: false, reason: "no_tokens" })) }));
 jest.mock("@/libs/encryption", () => ({ encryptMessage: (s: string) => s }));
 

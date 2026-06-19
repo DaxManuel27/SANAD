@@ -57,7 +57,7 @@ Patient submits case → SANAD staff reviews internally → may escalate to exte
 | Database | Supabase (PostgreSQL) |
 | Auth | Supabase Auth |
 | Payments | None in-app — fees are B2B/offline invoicing; amounts tracked in `case_financials` for reporting only |
-| Email | Resend |
+| Notifications | In-app messages + WhatsApp (Twilio) + Expo push — no email provider |
 | Storage | Supabase Storage (`documents` + `chat-attachments` buckets; see `supabase/storage-setup.sql`) |
 | Animation | Framer Motion |
 
@@ -219,11 +219,11 @@ Migrations `phase6`–`phase10`, `phase-c7`, and `phase-remaining` plus the rece
 - Real-time case chat (`CaseChat.tsx`) via Supabase Realtime with file attachments
 - Contract management at `/admin/contracts`; agreement tabs in all partner portals
 - `case_financials` table; revenue reports at `/admin/reports` with Recharts charts
-- Follow-up scheduling in admin case view; cron-triggered emails via Resend
+- Follow-up scheduling in admin case view; cron-triggered notifications (in-app + WhatsApp + push)
 
 ### ✅ Phase 5 — Automation, Reporting & Polish (COMPLETE)
 - Chronic disease: `prescriptions` + `lab_schedules` tables; nurse manages both
-- Daily cron at `/api/cron/reminders` for medication and lab reminders (email via Resend)
+- Daily cron at `/api/cron/reminders` for medication and lab reminders (in-app + WhatsApp + push via `sendNotification`)
 - Admin reports: case volume trends, caregiver performance, CSV export
 - `next-intl` wired ✅ — `messages/en.json` + `messages/ar.json` (299 keys) consumed via `useTranslations()` across portals
 - `PrintButton.tsx` + `ShareButton.tsx` wired into `app/cases/[id]/page.tsx` ✅
@@ -559,9 +559,6 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 SUPABASE_SERVICE_ROLE_KEY=eyJ...
 
-# Email
-RESEND_API_KEY=re_...
-
 # Cron security
 CRON_SECRET=...
 
@@ -594,9 +591,9 @@ npm run dev
 Run all phase migrations in order in the Supabase SQL Editor before first run.
 Canonical order (run each once, top to bottom): `schema.sql` → `phase1` → `phase2`
 → `phase3` → `phase4` → `phase5` → `phase6` → `phase8` → `phase9` → `phase10` →
-`phase-c7` → `phase-remaining` → `phase12` → **`phase13`** → `rls-fix` →
+`phase-c7` → `phase-remaining` → `phase12` → `phase13` → **`phase14`** → `rls-fix` →
 `security-hardening` → `rls-recursion-fix` → `perf-indexes` → `storage-setup`.
-Do not stop at `phase12` — `phase13` (co-pay split in `case_financials`) is required.
+Do not stop early — `phase13` (co-pay split) and `phase14` (`support_tickets`) are required.
 
 ---
 

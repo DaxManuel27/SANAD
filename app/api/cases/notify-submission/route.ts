@@ -36,7 +36,6 @@ export async function POST(req: Request) {
       `Our team has received it and a SANAD nurse will contact you within 24 hours ` +
       `to gather any additional information. You can track progress anytime from your dashboard.`,
     relatedCaseId: caseRow.id,
-    ctaLabel: "Track My Case",
     whatsappKind: "case_submitted",
   });
 

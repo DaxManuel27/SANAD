@@ -26,10 +26,9 @@ export interface ConfigProps {
   appName: string;
   appDescription: string;
   domainName: string;
-  resend: {
-    fromNoReply: string;
-    fromAdmin: string;
-    supportEmail?: string;
+  support: {
+    /** Support contact address shown in SEO metadata / support copy. */
+    email: string;
   };
   colors: {
     theme: Theme;

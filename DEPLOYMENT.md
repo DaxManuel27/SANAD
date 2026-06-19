@@ -64,11 +64,10 @@ Set these in **Vercel → Project → Settings → Environment Variables** (Prod
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | ✅ |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client auth | ✅ |
 | `SUPABASE_SERVICE_ROLE_KEY` | server-side admin (case-creation-on-behalf, invites) | ✅ |
-| `NEXT_PUBLIC_SITE_URL` and `SITE_URL` | absolute links in emails & the Share button | ✅ set to prod domain |
-| `RESEND_API_KEY` | email notifications (`libs/resend.ts`, `libs/notify.ts`) | ✅ for email |
+| `NEXT_PUBLIC_SITE_URL` and `SITE_URL` | absolute links in notifications & the Share button | ✅ set to prod domain |
 | `CRON_SECRET` | secures `/api/cron/reminders` and `/api/follow-ups/send`; Vercel cron auto-sends `Authorization: Bearer $CRON_SECRET` | ✅ |
 | `EMAIL_INTAKE_SECRET` | guards the inbound email-intake webhook | only if email intake enabled |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, `TWILIO_CONTENT_*` | WhatsApp channel via Twilio; unset = no-op fallback to email/in-app | optional (deferred) |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, `TWILIO_CONTENT_*` | WhatsApp channel via Twilio; unset = no-op fallback to in-app/push | optional (deferred) |
 | `OPENAI_API_KEY` | not used by current code (AI chat removed) | omit |
 
 ⚠️ Never commit `.env.local` (it is gitignored) — the service-role key must not land in git.
@@ -109,7 +108,7 @@ Set these in **Vercel → Project → Settings → Environment Variables** (Prod
 1. **Auth** — sign up a patient, log in, land on `/dashboard`; confirm no appointment UI or links anywhere.
 2. **Case submit** — create a case (ICD dropdown works); it appears in `/admin/cases`.
 3. **Uploads** — upload a document and send a chat attachment (image + voice); both store and reopen (confirms buckets + CORS).
-4. **Email** — admin opens a case on a patient's behalf; the notification email arrives with working links (confirms Resend + `SITE_URL`).
+4. **Notification** — admin opens a case on a patient's behalf; the patient sees the in-app notification (and WhatsApp/push if configured).
 5. **Call-centre (A1)** — promote a user to `agent`; `/agent` loads; "Log a call" creates a case with `intake_channel='call_centre'`, sends the patient invite, and shows in `/admin/cases` + the Intake-Channels report.
 6. **Government TTT (A2)** — in `/admin/cases/[id]`, mark a case as Government TTT; the patient case page shows the TTT banner and `/admin/reports` → "Funding Sponsors & TTT" counts it.
 7. **Cron** — `curl` `/api/cron/reminders` without auth → 401; with `Authorization: Bearer $CRON_SECRET` → 200.

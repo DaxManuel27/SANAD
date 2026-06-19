@@ -72,7 +72,8 @@ Current coverage is **thin** — pure-logic units only. Before calling this
       proactive call site (2026-06-19), so business-initiated sends use approved
       templates rather than free text. Remaining work here is ops-only (account +
       template approval). Until then the 24hr SLA loop falls back to email/in-app.
-- [ ] **Resend** — verify sending domain + `RESEND_API_KEY` in prod.
+- [x] **Email — removed from the stack.** No provider email; notifications go via
+      in-app + WhatsApp + push. Nothing to provision.
 - [~] **Supabase Storage** — `documents` + `chat-attachments` buckets, PRIVATE,
       with signed-URL access (web `/api/files`, mobile `createSignedUrl`). No AWS.
       Code stores paths, not URLs. **Action:** re-run `supabase/storage-setup.sql`

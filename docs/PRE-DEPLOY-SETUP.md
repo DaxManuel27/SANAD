@@ -60,7 +60,6 @@ Companion docs: `SECURITY-AUDIT.md` (what was hardened), `DEPLOYMENT-TODO.md`,
   NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
   NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
   SUPABASE_SERVICE_ROLE_KEY=<service-role key>     # server-only, never NEXT_PUBLIC
-  RESEND_API_KEY=<resend key>
   CRON_SECRET=<long random string>
   NEXT_PUBLIC_SITE_URL=https://<production-domain>
   # WhatsApp via Twilio (optional until activated — see §5):
@@ -79,10 +78,10 @@ Companion docs: `SECURITY-AUDIT.md` (what was hardened), `DEPLOYMENT-TODO.md`,
 
 ---
 
-## 4. Email (Resend) ⚡
-- ☐ Verify the sending domain in Resend.
-- ☐ Set `RESEND_API_KEY` (§3). From-addresses are in `config.ts` (`noreply@`,
-  `support@sanad.health`) — confirm they match the verified domain.
+## 4. Email — removed
+- Email (Resend) has been removed from the stack. The app sends no provider
+  email; notifications go via in-app + WhatsApp + push, and the support form
+  persists to `support_tickets`. Nothing to provision.
 
 ---
 
@@ -131,7 +130,7 @@ Templates already supported); this is config + Twilio approval only. Order:
 - ☐ Submit a case → appears for the patient and in `/admin`.
 - ☐ Open case chat on web + mobile → realtime message delivers; attachment opens
   (signed URL works on private bucket).
-- ☐ Confirm email notification arrives (Resend).
+- ☐ Confirm the in-app notification arrives (and WhatsApp/push if configured).
 - ☐ Log in as each role (admin, caregiver, nurse, case-manager, charity,
   insurance) → portal loads.
 - ☐ Try to escalate: as a patient, attempt `update({role:'admin'})` → must be
