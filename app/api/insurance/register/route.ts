@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/libs/supabase/admin";
+import { encryptMessage } from "@/libs/encryption";
 
 export async function POST(req: Request) {
   const body = await req.json();
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
     user_id: userId,
     from_name: "Registration System",
     subject: "Insurance company registration pending approval",
-    content: `New insurance company registration:\n\nCompany: ${company_name}\nEmail: ${email}\nPhone: ${phone || "—"}\nContact Person: ${contact_person || "—"}\nLicense: ${license_number || "—"}\n\nPending admin approval.`,
+    content: encryptMessage(`New insurance company registration:\n\nCompany: ${company_name}\nEmail: ${email}\nPhone: ${phone || "—"}\nContact Person: ${contact_person || "—"}\nLicense: ${license_number || "—"}\n\nPending admin approval.`),
     is_urgent: false,
   });
 

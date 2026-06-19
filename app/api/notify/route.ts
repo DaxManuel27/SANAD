@@ -40,6 +40,8 @@ export async function POST(req: Request) {
     ctaLabel: body.ctaLabel,
     ctaUrl: body.ctaUrl,
     channels: body.channels,
+    whatsappKind: body.whatsappKind,
+    whatsappDetail: body.whatsappDetail,
   });
 
   return NextResponse.json({ ok: true, result });

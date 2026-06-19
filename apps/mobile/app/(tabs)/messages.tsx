@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { supabase } from "@/lib/supabase";
+import { listMessages } from "@/lib/messages";
 import { useT } from "@/lib/i18n";
 import type { Message } from "@sanad/types";
 
@@ -19,19 +20,16 @@ export default function MessagesTab() {
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchMessages = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data } = await supabase
-      .from("messages")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(30);
-
-    setMessages(data || []);
-    setLoading(false);
-    setRefreshing(false);
+    try {
+      // Read through the gateway so encrypted content is decrypted.
+      const data = await listMessages({ inbox: true, limit: 30 });
+      setMessages(data as Message[]);
+    } catch (e) {
+      console.warn("fetchMessages error:", (e as Error)?.message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   };
 
   const markRead = async (messageId: string) => {

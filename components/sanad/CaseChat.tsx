@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "@/libs/supabase/client";
 import { fileHref } from "@/libs/fileUrl";
+import { postMessage, fetchMessages } from "@/libs/messages-client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -93,14 +94,16 @@ export default function CaseChat({ caseId, userId, userName }: CaseChatProps) {
     return null;
   }, [caseId, userId, supabase]);
 
+  // Content is encrypted at rest, so messages are read through the server
+  // gateway (which decrypts) rather than directly from Supabase.
   const loadMessages = useCallback(async (tid: string) => {
-    const { data } = await supabase
-      .from("messages")
-      .select("id, content, from_name, from_user_id, attachment_urls, message_type, is_urgent, created_at")
-      .eq("thread_id", tid)
-      .order("created_at", { ascending: true });
-    if (data) setMessages(data as Message[]);
-  }, [supabase]);
+    try {
+      const data = await fetchMessages({ threadId: tid });
+      setMessages(data as unknown as Message[]);
+    } catch (err) {
+      console.error("loadMessages error:", err);
+    }
+  }, []);
 
   useEffect(() => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -114,11 +117,10 @@ export default function CaseChat({ caseId, userId, userName }: CaseChatProps) {
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "messages", filter: `thread_id=eq.${tid}` },
-          (payload) => {
-            setMessages((prev) => {
-              if (prev.find((m) => m.id === payload.new.id)) return prev;
-              return [...prev, payload.new as Message];
-            });
+          () => {
+            // Realtime delivers ciphertext; re-fetch through the gateway to get
+            // the decrypted thread.
+            loadMessages(tid);
           }
         )
         .subscribe();
@@ -209,12 +211,12 @@ export default function CaseChat({ caseId, userId, userName }: CaseChatProps) {
 
       const recipientId = caseRow?.user_id === userId ? null : caseRow?.user_id;
 
-      await supabase.from("messages").insert({
+      // Send through the server gateway so the body is encrypted at rest.
+      await postMessage({
         thread_id: threadId,
         case_id: caseId,
         related_case_id: caseId,
         user_id: recipientId || userId,
-        from_user_id: userId,
         from_name: userName,
         subject: "Case chat",
         content: text.trim() || (pendingFiles.length > 0 ? `Shared ${pendingFiles.length} file(s)` : ""),

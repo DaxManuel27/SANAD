@@ -26,6 +26,7 @@ import {
   BarChart2,
 } from "lucide-react";
 import { createClient } from "@/libs/supabase/client";
+import { postMessage } from "@/libs/messages-client";
 import { useTranslations } from "next-intl";
 
 interface CaregiverPortalProps {
@@ -192,7 +193,7 @@ export default function CaregiverPortal({
       });
 
       if (updateNote.trim()) {
-        await supabase.from("messages").insert({
+        await postMessage({
           user_id: updateCase.user_id,
           from_name: caregiverName,
           from_user_id: user.id,
@@ -217,7 +218,7 @@ export default function CaregiverPortal({
     setIsSending(true);
     try {
       const supabase = createClient();
-      await supabase.from("messages").insert({
+      await postMessage({
         user_id: messageCase.user_id,
         from_name: caregiverName,
         from_user_id: user.id,

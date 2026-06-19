@@ -30,6 +30,7 @@ import {
   ShieldCheck,
 } from "lucide-react-native";
 import { supabase, signedUrl } from "@/lib/supabase";
+import { sendMessage, listMessages } from "@/lib/messages";
 import { useT } from "@/lib/i18n";
 
 type ChatMessage = {
@@ -100,13 +101,17 @@ export default function CaseChatScreen() {
     return null;
   }, [caseId, router]);
 
+  // Content is encrypted at rest; read through the gateway (which decrypts).
   const loadMessages = useCallback(async (tid: string) => {
-    const { data } = await supabase
-      .from("messages")
-      .select("id, content, from_name, from_user_id, attachment_urls, message_type, created_at")
-      .eq("thread_id", tid)
-      .order("created_at", { ascending: true });
-    if (data) setMessages(data as ChatMessage[]);
+    try {
+      const data = await listMessages({
+        threadId: tid,
+        select: "id, content, from_name, from_user_id, attachment_urls, message_type, created_at",
+      });
+      setMessages(data as ChatMessage[]);
+    } catch (e) {
+      console.warn("loadMessages error:", (e as Error)?.message);
+    }
   }, []);
 
   useEffect(() => {
@@ -119,12 +124,9 @@ export default function CaseChatScreen() {
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "messages", filter: `thread_id=eq.${tid}` },
-          (payload) => {
-            setMessages((prev) =>
-              prev.find((m) => m.id === (payload.new as ChatMessage).id)
-                ? prev
-                : [...prev, payload.new as ChatMessage]
-            );
+          () => {
+            // Realtime delivers ciphertext; re-fetch decrypted via the gateway.
+            loadMessages(tid);
           }
         )
         .subscribe();
@@ -205,7 +207,7 @@ export default function CaseChatScreen() {
     if ((!text.trim() && pending.length === 0) || !threadId) return;
     setSending(true);
     try {
-      await supabase.from("messages").insert({
+      await sendMessage({
         thread_id: threadId,
         case_id: caseId,
         related_case_id: caseId,

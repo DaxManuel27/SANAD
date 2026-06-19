@@ -78,6 +78,8 @@ export async function POST(req: Request) {
         content: `Your recent lab test (${lab.test_name}) has returned an abnormal result. Your care team has been notified and will contact you to arrange a follow-up consultation. ${notes ? `\n\nNote: ${notes}` : ""}`,
         isUrgent: true,
         relatedCaseId: caseId,
+        whatsappKind: "lab_result",
+        whatsappDetail: lab.test_name,
       });
     }
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
 import { createClient } from "@/libs/supabase/client";
+import { postMessage } from "@/libs/messages-client";
 import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ export default function CaseManagerPortal({ user, profile, cases, slaEvents }: C
         actor_id: user.id,
         notes: `Call scheduled for ${callDate} at ${callTime}${callNotes ? ". " + callNotes : ""}`,
       });
-      await supabase.from("messages").insert({
+      await postMessage({
         user_id: scheduleCase.user_id,
         from_name: cmName,
         from_user_id: user.id,

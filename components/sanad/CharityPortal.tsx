@@ -29,6 +29,7 @@ import {
   Building2,
 } from "lucide-react";
 import { createClient } from "@/libs/supabase/client";
+import { postMessage } from "@/libs/messages-client";
 import { useTranslations } from "next-intl";
 
 interface CharityPortalProps {
@@ -197,7 +198,7 @@ export default function CharityPortal({ user, profile, allCases, myPatients }: C
         sponsor_name: sponsorType !== "charity" ? sponsorName || null : null,
       });
 
-      await supabase.from("messages").insert({
+      await postMessage({
         user_id: selectedCase.user_id,
         from_name: charityName,
         from_user_id: user.id,
@@ -231,36 +232,20 @@ export default function CharityPortal({ user, profile, allCases, myPatients }: C
     if (!selectedCase) return;
     setIsSupporting(true);
     try {
-      const supabase = createClient();
-
-      await supabase.from("charity_support").insert({
-        case_id: selectedCase.id,
-        charity_id: user.id,
-        amount_aed: supportAmount ? parseFloat(supportAmount) : null,
-        support_type: "full",
-        status: "endorsed",
-        endorsed_at: new Date().toISOString(),
-        sponsor_type: sponsorType,
-        sponsor_name: sponsorType !== "charity" ? sponsorName || null : null,
+      // Endorsement advances the case lifecycle (charities cannot UPDATE cases
+      // under RLS), so it goes through the server endorse-case route.
+      const res = await fetch("/api/charity/endorse-case", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          caseId: selectedCase.id,
+          amount: supportAmount || null,
+          sponsorType,
+          sponsorName: sponsorType !== "charity" ? sponsorName || null : null,
+        }),
       });
-
-      await supabase.from("messages").insert({
-        user_id: selectedCase.user_id,
-        from_name: charityName,
-        from_user_id: user.id,
-        subject: "Your case has been endorsed",
-        content: `${charityName} has endorsed your medical case. SANAD will coordinate with your healthcare provider on next steps.`,
-        is_urgent: false,
-        related_case_id: selectedCase.id,
-      });
-
-      await supabase.from("activity_log").insert({
-        user_id: selectedCase.user_id,
-        activity_type: "charity_support",
-        title: "Case Endorsed by Charity",
-        description: `${charityName} endorsed this case`,
-        related_case_id: selectedCase.id,
-      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to endorse case");
 
       setSelectedCase(null);
       setSupportAmount("");

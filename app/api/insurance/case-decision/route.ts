@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { createClient } from "@/libs/supabase/server";
+import { encryptMessage } from "@/libs/encryption";
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
       from_name: profile.full_name || "Insurance Team",
       from_user_id: user.id,
       subject: `Insurance decision: ${decisionLabel}`,
-      content: `Your insurance coverage request for "${caseData.title}" has been ${decisionLabel}.${notes ? `\n\nNotes: ${notes}` : ""}`,
+      content: encryptMessage(`Your insurance coverage request for "${caseData.title}" has been ${decisionLabel}.${notes ? `\n\nNotes: ${notes}` : ""}`),
       is_urgent: decision === "rejected",
       related_case_id: case_id,
     });

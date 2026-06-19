@@ -66,6 +66,8 @@ export async function POST(req: Request) {
             `Medication: ${rx.medication} (${rx.dosage})\nRefill due: ${dueDate}\nCase: ${caseTitle}\n\n` +
             `Please contact your SANAD case manager or log in to your dashboard to arrange your refill.`,
           relatedCaseId: caseId,
+          whatsappKind: "repeat_rx",
+          whatsappDetail: rx.medication,
         });
         prescriptionsSent++;
       } catch (err) {
@@ -101,6 +103,8 @@ export async function POST(req: Request) {
             `Test: ${lab.test_type}\nDue date: ${lab.due_date}\nCase: ${caseTitle}\n\n` +
             `Please ensure you attend your scheduled lab test. Contact your SANAD case manager if you need to reschedule.`,
           relatedCaseId: caseId,
+          whatsappKind: "lab_due",
+          whatsappDetail: lab.test_type,
         });
         labRemindersSent++;
       } catch (err) {
@@ -150,6 +154,8 @@ export async function POST(req: Request) {
             `Medication: ${rx.medication} (${rx.dosage})\nDue date: ${dueDate}\nCase: ${caseTitle}\n\n` +
             `Your SANAD nurse team will arrange your repeat prescription. No action needed from you.`,
           relatedCaseId: caseId,
+          whatsappKind: "repeat_rx",
+          whatsappDetail: rx.medication,
         });
         repeatRxNotified++;
       } catch (err) {
@@ -184,6 +190,7 @@ export async function POST(req: Request) {
             `Your feedback helps SANAD improve care for everyone in the UAE.`,
           relatedCaseId: caseId,
           ctaLabel: "Leave Feedback",
+          whatsappKind: "satisfaction",
         });
         satisfactionRemindersSent++;
       } catch (err) {

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { createClient } from "@/libs/supabase/client";
+import type { WhatsAppKind } from "@/libs/whatsapp-templates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -150,6 +151,8 @@ export default function CaseReviewPanel({
   const [finTotalBill, setFinTotalBill] = useState(caseFinancial?.total_bill_amount?.toString() || "");
   const [finPayerType, setFinPayerType] = useState(caseFinancial?.payer_type || "self");
   const [finStatus, setFinStatus] = useState(caseFinancial?.status || "pending");
+  const [finPatientPaid, setFinPatientPaid] = useState(caseFinancial?.patient_paid_amount?.toString() || "");
+  const [finCharityCovered, setFinCharityCovered] = useState(caseFinancial?.charity_covered_amount?.toString() || "");
   const [savingFinancials, setSavingFinancials] = useState(false);
 
   // Prescriptions (Phase 5.1)
@@ -189,6 +192,8 @@ export default function CaseReviewPanel({
     content: string;
     isUrgent?: boolean;
     fromName?: string;
+    whatsappKind?: WhatsAppKind;
+    whatsappDetail?: string;
   }) =>
     fetch("/api/notify", {
       method: "POST",
@@ -394,6 +399,8 @@ export default function CaseReviewPanel({
         content: isNurse
           ? `${staffName} from the SANAD nursing team has been assigned to your case and will contact you within 24 hours to gather any additional information.`
           : `${staffName} has been assigned as your SANAD case manager and will call you within 24–48 hours to confirm your documents and discuss next steps.`,
+        whatsappKind: isNurse ? "nurse_contact" : "cm_contact",
+        whatsappDetail: isNurse ? undefined : caseData.title,
       });
 
       router.refresh();
@@ -460,30 +467,36 @@ export default function CaseReviewPanel({
     try {
       const totalBill = parseFloat(finTotalBill) || 0;
       const feePct = 20;
+      // The SANAD service fee is 20% of the TOTAL bill, independent of how the
+      // bill is split between patient and charity on a co-pay case.
       const sanadeeEarned = totalBill * (feePct / 100);
       const hcoEarned = totalBill - sanadeeEarned;
 
+      // Co-pay split (reporting only). For non-co-pay cases these stay null.
+      const isCoPay = finPayerType === "co_pay";
+      const patientPaid = isCoPay ? parseFloat(finPatientPaid) || 0 : null;
+      const charityCovered = isCoPay ? parseFloat(finCharityCovered) || 0 : null;
+
+      const payload = {
+        total_bill_amount: totalBill,
+        payer_type: finPayerType,
+        sanadee_fee_pct: feePct,
+        sanadee_earned: sanadeeEarned,
+        hco_earned: hcoEarned,
+        patient_paid_amount: patientPaid,
+        charity_covered_amount: charityCovered,
+        status: finStatus,
+      };
+
       if (caseFinancial?.id) {
-        await supabase.from("case_financials").update({
-          total_bill_amount: totalBill,
-          payer_type: finPayerType,
-          sanadee_fee_pct: feePct,
-          sanadee_earned: sanadeeEarned,
-          hco_earned: hcoEarned,
-          status: finStatus,
-          updated_at: new Date().toISOString(),
-        }).eq("id", caseFinancial.id);
+        await supabase
+          .from("case_financials")
+          .update({ ...payload, updated_at: new Date().toISOString() })
+          .eq("id", caseFinancial.id);
       } else {
-        await supabase.from("case_financials").insert({
-          case_id: caseData.id,
-          payer_type: finPayerType,
-          payer_id: caseData.user_id,
-          total_bill_amount: totalBill,
-          sanadee_fee_pct: feePct,
-          sanadee_earned: sanadeeEarned,
-          hco_earned: hcoEarned,
-          status: finStatus,
-        });
+        await supabase
+          .from("case_financials")
+          .insert({ case_id: caseData.id, payer_id: caseData.user_id, ...payload });
       }
       router.refresh();
     } catch (err) {
@@ -1680,6 +1693,22 @@ export default function CaseReviewPanel({
                       {(caseFinancial.hco_earned || 0).toLocaleString("en-AE", { style: "currency", currency: "AED", maximumFractionDigits: 0 })}
                     </span>
                   </div>
+                  {caseFinancial.payer_type === "co_pay" && (
+                    <div className="pt-1 mt-1 border-t border-emerald-100 space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Patient co-pay</span>
+                        <span className="font-mono">
+                          {(caseFinancial.patient_paid_amount || 0).toLocaleString("en-AE", { style: "currency", currency: "AED", maximumFractionDigits: 0 })}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Charity covered</span>
+                        <span className="font-mono">
+                          {(caseFinancial.charity_covered_amount || 0).toLocaleString("en-AE", { style: "currency", currency: "AED", maximumFractionDigits: 0 })}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
               <div className="grid grid-cols-2 gap-3">
@@ -1704,10 +1733,57 @@ export default function CaseReviewPanel({
                       <SelectItem value="self">Self-pay</SelectItem>
                       <SelectItem value="insurance">Insurance</SelectItem>
                       <SelectItem value="charity">Charity</SelectItem>
+                      <SelectItem value="co_pay">Co-pay (patient + charity)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
+
+              {finPayerType === "co_pay" && (
+                <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+                  <p className="text-xs font-medium text-amber-800">
+                    Partial affordability — split the total bill between the patient&apos;s co-pay and the charity/sponsor.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-600">Patient co-pay (AED)</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="e.g. 1500"
+                        value={finPatientPaid}
+                        onChange={(e) => setFinPatientPaid(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-600">Charity covered (AED)</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="e.g. 3500"
+                        value={finCharityCovered}
+                        onChange={(e) => setFinCharityCovered(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  {(() => {
+                    const total = parseFloat(finTotalBill) || 0;
+                    const split = (parseFloat(finPatientPaid) || 0) + (parseFloat(finCharityCovered) || 0);
+                    if (!total || !split) return null;
+                    const diff = Math.round((total - split) * 100) / 100;
+                    return diff === 0 ? (
+                      <p className="text-xs text-emerald-700">Split matches the total bill ✓</p>
+                    ) : (
+                      <p className="text-xs text-amber-700">
+                        Split is {split.toLocaleString()} AED — {diff > 0 ? `${diff} unallocated` : `${Math.abs(diff)} over`} the {total.toLocaleString()} AED total.
+                      </p>
+                    );
+                  })()}
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-600">Status</label>
                 <Select value={finStatus} onValueChange={setFinStatus}>

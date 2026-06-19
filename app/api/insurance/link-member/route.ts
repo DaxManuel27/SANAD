@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/libs/supabase/server";
 import { createAdminClient } from "@/libs/supabase/admin";
+import { encryptMessage } from "@/libs/encryption";
 
 export async function POST(req: Request) {
   try {
@@ -105,7 +106,7 @@ export async function POST(req: Request) {
       from_user_id: user.id,
       from_name: "SANAD Team",
       subject: "You have been enrolled in an insurance plan",
-      content: `Your insurance provider has enrolled you on the SANAD platform${policyNumber ? ` (Policy: ${policyNumber})` : ""}. You can now submit cases and track your healthcare journey through your SANAD dashboard.`,
+      content: encryptMessage(`Your insurance provider has enrolled you on the SANAD platform${policyNumber ? ` (Policy: ${policyNumber})` : ""}. You can now submit cases and track your healthcare journey through your SANAD dashboard.`),
       is_urgent: false,
     });
 

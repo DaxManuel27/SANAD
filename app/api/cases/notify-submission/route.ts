@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       `to gather any additional information. You can track progress anytime from your dashboard.`,
     relatedCaseId: caseRow.id,
     ctaLabel: "Track My Case",
+    whatsappKind: "case_submitted",
   });
 
   return NextResponse.json({ ok: true, result });

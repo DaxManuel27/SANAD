@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { PrintButton } from "@/components/sanad/PrintButton";
 import { ShareButton } from "@/components/sanad/ShareButton";
 import { createClient } from "@/libs/supabase/server";
+import { decryptContentField } from "@/libs/encryption";
 import {
   ArrowLeft,
   Calendar,
@@ -76,6 +77,7 @@ export default async function CaseStatus({ params: paramsP }: { params: Promise<
     .eq("related_case_id", params.id)
     .order("created_at", { ascending: false })
     .limit(10);
+  if (messages) decryptContentField(messages as any[]);
 
   // Check if low feedback was given (for re-review CTA)
   const { data: feedback } = await supabase

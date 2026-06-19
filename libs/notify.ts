@@ -8,7 +8,9 @@
 import { createAdminClient } from "@/libs/supabase/admin";
 import { sendEmail } from "@/libs/resend";
 import { sendWhatsApp } from "@/libs/whatsapp";
+import { resolveWhatsAppTemplate, type WhatsAppKind } from "@/libs/whatsapp-templates";
 import { sendExpoPush } from "@/libs/push";
+import { encryptMessage } from "@/libs/encryption";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://sanad.health";
 
@@ -29,6 +31,16 @@ export interface NotifyOptions {
   ctaUrl?: string;
   /** Defaults to all three channels. */
   channels?: NotifyChannel[];
+  /**
+   * For proactive WhatsApp: the Content-Template kind to send (business-
+   * initiated Twilio messages require an approved Content Template, not free
+   * text). When set, WhatsApp uses the mapped template; otherwise it falls back
+   * to the free-text `content` (valid only inside the 24h reply window). See
+   * libs/whatsapp-templates.ts.
+   */
+  whatsappKind?: WhatsAppKind;
+  /** Optional short detail passed as a template variable (e.g. case title). */
+  whatsappDetail?: string;
 }
 
 export interface NotifyResult {
@@ -79,7 +91,7 @@ export async function sendNotification(opts: NotifyOptions): Promise<NotifyResul
   const supabase = createAdminClient();
   const { data: recipient } = await supabase
     .from("profiles")
-    .select("full_name, email, phone")
+    .select("full_name, email, phone, preferred_language")
     .eq("id", opts.recipientId)
     .single();
 
@@ -96,7 +108,7 @@ export async function sendNotification(opts: NotifyOptions): Promise<NotifyResul
       from_user_id: opts.fromUserId ?? null,
       from_name: fromName,
       subject: opts.subject,
-      content: opts.content,
+      content: encryptMessage(opts.content),
       is_urgent: opts.isUrgent ?? false,
       related_case_id: opts.relatedCaseId ?? null,
       channel: "in_app",
@@ -125,9 +137,17 @@ export async function sendNotification(opts: NotifyOptions): Promise<NotifyResul
   }
 
   if (channels.includes("whatsapp")) {
+    // Proactive (business-initiated) messages must use an approved Twilio
+    // Content Template; fall back to free text only when no kind is mapped or
+    // its Content SID is unset (in-window replies).
+    const template = resolveWhatsAppTemplate(
+      opts.whatsappKind,
+      { fullName: recipient.full_name, detail: opts.whatsappDetail ?? opts.subject },
+      recipient.preferred_language
+    );
     const wa = await sendWhatsApp({
       to: recipient.phone || "",
-      body: `${opts.subject}\n\n${opts.content}`,
+      ...(template ? { template } : { body: `${opts.subject}\n\n${opts.content}` }),
     });
     result.whatsapp = wa.sent;
     result.whatsappReason = wa.reason;
@@ -138,7 +158,7 @@ export async function sendNotification(opts: NotifyOptions): Promise<NotifyResul
         from_user_id: opts.fromUserId ?? null,
         from_name: fromName,
         subject: opts.subject,
-        content: opts.content,
+        content: encryptMessage(opts.content),
         is_urgent: opts.isUrgent ?? false,
         related_case_id: opts.relatedCaseId ?? null,
         is_read: true,

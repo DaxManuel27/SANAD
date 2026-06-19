@@ -84,7 +84,9 @@ export default async function AdminCaseDetailPage({
   // Fetch case financials record
   const { data: caseFinancial } = await supabase
     .from("case_financials")
-    .select("id, payer_type, payer_id, total_bill_amount, sanadee_fee_pct, sanadee_earned, hco_earned, status")
+    // select * so the co-pay split columns (phase13) are picked up without
+    // breaking the page if that migration has not been applied yet.
+    .select("*")
     .eq("case_id", params.id)
     .maybeSingle();
 

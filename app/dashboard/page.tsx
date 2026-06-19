@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/libs/supabase/server";
+import { decryptContentField } from "@/libs/encryption";
 import DashboardClient from "./DashboardClient";
 
 // Phase 2: case_manager and nurse have dedicated portals
@@ -61,7 +62,7 @@ export default async function Dashboard() {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(10);
-    messages = patientMessages || [];
+    messages = decryptContentField([...(patientMessages || [])]);
 
     const { data: patientActivities } = await supabase
       .from("activity_log")

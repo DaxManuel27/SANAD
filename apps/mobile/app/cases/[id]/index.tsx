@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { listMessages } from "@/lib/messages";
 import { useT } from "@/lib/i18n";
 
 type CaseData = {
@@ -77,18 +78,18 @@ export default function CaseDetailScreen() {
     if (!caseRow) { setNotFound(true); setLoading(false); return; }
     setCaseData(caseRow);
 
-    const [{ data: reviewRows }, { data: msgRows }] = await Promise.all([
+    const [{ data: reviewRows }, msgRows] = await Promise.all([
       supabase
         .from("case_reviews")
         .select("review_type, notes, created_at")
         .eq("case_id", id)
         .order("created_at", { ascending: true }),
-      supabase
-        .from("messages")
-        .select("from_name, subject, content, created_at")
-        .eq("related_case_id", id)
-        .order("created_at", { ascending: false })
-        .limit(10),
+      // Read through the gateway so encrypted content is decrypted.
+      listMessages({
+        caseId: id,
+        limit: 10,
+        select: "from_name, subject, content, created_at",
+      }),
     ]);
 
     setReviews(reviewRows || []);

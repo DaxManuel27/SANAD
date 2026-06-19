@@ -21,7 +21,7 @@ const PROTECTED_PREFIXES = [
 
 // Routes that authenticated users should be bounced AWAY from
 // (no point showing the login screen to a logged-in user).
-const AUTH_ONLY_PUBLIC_ROUTES = ["/login", "/register", "/signin"];
+const AUTH_ONLY_PUBLIC_ROUTES = ["/login", "/register"];
 
 const SUPPORTED_LOCALES = ["en", "ar"] as const;
 
