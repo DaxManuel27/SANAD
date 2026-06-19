@@ -5,7 +5,7 @@ action list — accounts, credentials, sign-offs, and the commands to run.
 For the verification gate (what's already done vs not), see
 `PRE-DEPLOY-CHECKLIST.md`.
 
-Last updated: **2026-06-17**
+Last updated: **2026-06-19**
 
 ---
 
@@ -19,13 +19,10 @@ Last updated: **2026-06-17**
 ## STEP 1 — Lock in the code (do this first)
 **Owner: you · ~15 min · Blocker: yes**
 
-- [ ] Commit the uncommitted mobile work (chat, push, i18n, EAS config, screens).
-      It is currently only in the working tree.
-  ```bash
-  git checkout -b release-prep
-  git add -A
-  git commit -m "Mobile app: chat, push, i18n, EAS config + Jest test suite"
-  ```
+- [x] Mobile work (chat, push, i18n, EAS config, screens) is committed — tracked
+      in git under `apps/mobile`. Remaining uncommitted work (at-rest encryption,
+      WhatsApp template wiring, charity endorse-case) committed on `release-prep`
+      (2026-06-19).
 - [ ] Run the gates locally and confirm green:
   ```bash
   npm test            # Jest unit tests
@@ -40,7 +37,9 @@ Last updated: **2026-06-17**
 
 - [ ] Create the production Supabase project.
 - [ ] In the SQL Editor, run **every** migration **in order**, up to and
-      including `supabase/phase12-migration.sql`.
+      including `supabase/phase13-migration.sql` (then the security + perf +
+      storage migrations). Do **not** stop at `phase12` — `phase13` (co-pay
+      split in `case_financials`) is required.
 - [ ] Verify Row Level Security is ON for all PHI tables: `cases`, `messages`,
       `documents`, `device_tokens`, `prescriptions`, `lab_schedules`.
 - [ ] Create storage buckets used by the app (e.g. `chat-attachments`,
@@ -56,10 +55,10 @@ Last updated: **2026-06-17**
 ### 3a. WhatsApp Business API — *the single biggest blocker*
 Required by both design docs (24hr SLA text). Until done, those notifications
 silently fall back to email/in-app only.
-- [ ] Create a WhatsApp Business / Meta Cloud API account.
-- [ ] Obtain `WHATSAPP_API_KEY` and `WHATSAPP_PHONE_NUMBER_ID`.
-- [ ] Register and get Meta approval for message templates:
-      case confirmation, nurse contact, CM update, lab result, Rx reminder.
+- [ ] Create a Twilio account + WhatsApp sender (sandbox for testing, approved sender for prod).
+- [ ] Obtain `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_WHATSAPP_FROM`.
+- [ ] Create + get approval for Twilio Content Templates (case confirmation, nurse contact,
+      CM update, lab result, Rx reminder, satisfaction) and set the per-kind `TWILIO_CONTENT_*_EN/_AR` SIDs.
       *(Template approval is not instant — start this early.)*
 
 ### 3b. Email (Resend)
@@ -119,8 +118,10 @@ Buckets are **private**; files are PHI and served only via signed URLs (web →
   SUPABASE_SERVICE_ROLE_KEY=
   RESEND_API_KEY=
   CRON_SECRET=
-  WHATSAPP_API_KEY=
-  WHATSAPP_PHONE_NUMBER_ID=
+  TWILIO_ACCOUNT_SID=
+  TWILIO_AUTH_TOKEN=
+  TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+  # Per-kind Content SIDs: TWILIO_CONTENT_<KIND>_EN/_AR — see docs/whatsapp-activation.md
   NEXT_PUBLIC_SITE_URL=https://<your-production-domain>
   # (No AWS vars — file storage uses Supabase Storage buckets, see Step 3c)
   ```
@@ -172,9 +173,12 @@ Buckets are **private**; files are PHI and served only via signed URLs (web →
 ---
 
 ## Quick blocker summary (the must-dos)
-1. Commit mobile work (Step 1)
-2. Supabase prod + migrations (Step 2)
-3. WhatsApp account + approved templates (Step 3a) ← start earliest
-4. EAS projectId + build + on-device push test (Step 4)
-5. Vercel deploy with all env vars (Step 5)
-6. Arabic clinical sign-off + client stack acceptance (Step 7)
+1. Supabase prod + migrations **through phase13** (Step 2)
+2. WhatsApp account + approved templates (Step 3a) ← start earliest (multi-day approval)
+3. EAS projectId + build + on-device push test (Step 4)
+4. Vercel deploy with all env vars (Step 5)
+5. Arabic clinical sign-off + client stack acceptance (Step 7)
+
+> Code side is done: feature-complete vs both design docs, type-/lint-clean,
+> 42 tests green, CI-gated, all work committed. Remaining items above are ops
+> (accounts, hosting, device QA) and non-code sign-offs.

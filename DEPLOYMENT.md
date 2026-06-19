@@ -68,7 +68,7 @@ Set these in **Vercel → Project → Settings → Environment Variables** (Prod
 | `RESEND_API_KEY` | email notifications (`libs/resend.ts`, `libs/notify.ts`) | ✅ for email |
 | `CRON_SECRET` | secures `/api/cron/reminders` and `/api/follow-ups/send`; Vercel cron auto-sends `Authorization: Bearer $CRON_SECRET` | ✅ |
 | `EMAIL_INTAKE_SECRET` | guards the inbound email-intake webhook | only if email intake enabled |
-| `WHATSAPP_API_KEY`, `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp channel; unset = no-op fallback to email/in-app | optional (deferred) |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, `TWILIO_CONTENT_*` | WhatsApp channel via Twilio; unset = no-op fallback to email/in-app | optional (deferred) |
 | `OPENAI_API_KEY` | not used by current code (AI chat removed) | omit |
 
 ⚠️ Never commit `.env.local` (it is gitignored) — the service-role key must not land in git.

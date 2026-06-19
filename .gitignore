@@ -18,6 +18,9 @@
 # misc
 .DS_Store
 *.pem
+*.vsix
+# Finder "duplicate" artifacts, e.g. "next.config 2.js"
+* [0-9].*
 
 # debug
 npm-debug.log*

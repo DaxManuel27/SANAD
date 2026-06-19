@@ -158,6 +158,7 @@ IMPLEMENTATION.md              Snapshot of what was implemented before Phase 1
 
 ### `case_financials`
 - Revenue tracking per case (subscription fees, 20% HCO service fees, sponsor fees)
+- `payer_type` (`self | insurance | charity | co_pay`); `patient_paid_amount`, `charity_covered_amount` added (phase13) for the SANADEE "Partial co-pay" category — records the patient/charity split of the total bill (reporting only; SANAD fee stays 20% of total). Admin records it in the case-review Financials card.
 
 ### `prescriptions`
 - Nurse-managed prescriptions per case/patient; `repeat_interval_days` (default 60), `next_due_date` added (Phase C.5) ✅
@@ -254,10 +255,10 @@ Migrations `phase6`–`phase10`, `phase-c7`, and `phase-remaining` plus the rece
 - **Still needs YOU:** an **EAS/Expo account** (`eas init` to set `projectId`, then `eas build`) and an **on-device test** of push delivery (push doesn't work in Expo Go). Placeholder `assets/*` should be replaced with final art. Arabic medical terms need clinical review.
 
 ### ⚠️ Phase G — WhatsApp & Rich Media (CODE COMPLETE — WhatsApp not live)
-- G.1 `libs/whatsapp.ts` + multi-channel `libs/notify.ts` (in_app/email/whatsapp). **WhatsApp is env-gated and inert until `WHATSAPP_API_KEY` / `WHATSAPP_PHONE_NUMBER_ID` + approved Meta templates exist.**
-- G.2 proactive notifications route through `notify` (WhatsApp arm dormant until creds set).
+- G.1 `libs/whatsapp.ts` (Twilio) + multi-channel `libs/notify.ts` (in_app/email/whatsapp). **WhatsApp is env-gated and inert until `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_WHATSAPP_FROM` + approved Twilio Content Templates (per-kind `TWILIO_CONTENT_*` SIDs) exist.**
+- G.2 proactive notifications route through `notify` (WhatsApp arm dormant until creds set). **`whatsappKind` is now wired at every patient-facing proactive call site** (case submission, nurse/CM assignment, abnormal lab, repeat Rx, lab-due, satisfaction), so business-initiated sends use approved Content Templates rather than free text (which Twilio rejects outside the 24h window). Template kinds: `case_submitted | nurse_contact | cm_contact | lab_result | lab_due | repeat_rx | satisfaction` (see `libs/whatsapp-templates.ts`). The client-side `/api/notify` gateway and the `CaseReviewPanel` helper forward `whatsappKind`/`whatsappDetail`. Remaining go-live work is purely ops (creds + approved templates), no longer a code gap.
 - G.3 voice/video in `CaseChat.tsx` ✅ (MediaRecorder + inline audio/video players).
-- G.4 TLS in transit ✅; at-rest PHI encryption for `messages.content` still TBD.
+- G.4 TLS in transit ✅; **at-rest PHI encryption for `messages.content` implemented** ✅ — AES-256-GCM via `libs/encryption.ts`, routed through the server gateway `app/api/messages` (web cookie / mobile Bearer), env-gated on `MESSAGE_ENCRYPTION_KEY` (passthrough until set, legacy plaintext stays readable). Chat disclaimer present. See `docs/message-encryption.md`.
 
 ### Extra (beyond original A–G roadmap, recently added)
 - Email intake (`api/intake/email` + `app/admin/intake`), agent/call-centre intake (`app/agent` + `api/agent/create-case`), Government TTT (`api/cases/[id]/ttt`), international referral network. These pull several former "Phase H" items partially in-scope — see Phase H notes for what remains.
@@ -266,14 +267,14 @@ Migrations `phase6`–`phase10`, `phase-c7`, and `phase-remaining` plus the rece
 
 ## Known Issues / Things to Watch
 
-- **WhatsApp not live (biggest go-live blocker)** — `libs/whatsapp.ts` + `libs/notify.ts` are code-complete, but the WhatsApp channel is **env-gated and inert** until `WHATSAPP_API_KEY` / `WHATSAPP_PHONE_NUMBER_ID` are set AND message templates are registered/approved with Meta (or Twilio). The BUPA SLA loop (24hr text, lab results, Rx reminders) depends on this. Required by **both** docs. Until then those notifications fall back to email/in-app only.
+- **WhatsApp not live (biggest go-live blocker)** — `libs/whatsapp.ts` (Twilio) + `libs/notify.ts` are code-complete, and `whatsappKind` is now wired at every patient-facing proactive call site (so business-initiated sends use approved Content Templates, not free text). The WhatsApp channel is still **env-gated and inert** until `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_WHATSAPP_FROM` are set AND Twilio Content Templates are created/approved (per-kind `TWILIO_CONTENT_*` SIDs, incl. `TWILIO_CONTENT_LAB_DUE_*`). The remaining work is purely ops, not code. See `docs/whatsapp-activation.md`. The BUPA SLA loop (24hr text, lab results, Rx reminders) depends on this. Required by **both** docs. Until then those notifications fall back to email/in-app only.
 - **Deployment / hosting** — not yet provisioned (Vercel + Supabase ready). `DEPLOYMENT.md` drafted. Migrations must be run in order in Supabase SQL Editor before first run.
 - **Arabic clinical review** — strings are wired and `ar.json` is populated, but **medical terminology in Arabic must be reviewed by a clinician before go-live.** The translation scaffolding is done; the content is not signed off.
-- **At-rest PHI encryption (G.4)** — chat is TLS in transit ✅, but at-rest encryption of `messages.content` is not implemented. Decide whether PHI-in-chat requires it for compliance.
+- **At-rest PHI encryption (G.4)** — ✅ implemented. `messages.content` is encrypted with AES-256-GCM (`libs/encryption.ts`); all client reads/writes route through the server gateway `app/api/messages` so the key stays server-only, and Realtime is used as a refetch signal. Env-gated on `MESSAGE_ENCRYPTION_KEY` — **passthrough until the key is provisioned** (existing plaintext rows remain readable; only post-key rows are encrypted). To go live, set the key in prod + set `EXPO_PUBLIC_API_URL` for mobile. See `docs/message-encryption.md`.
 - **Responsive-web audit (Phase F)** — patient flows QA'd via gstack (landing, login, PatientDashboard, New Case) at 375/768/1280px + RTL: all responsive and clean. **Still pending:** admin / caregiver / nurse / case-manager / charity / insurance portals (need per-role logins).
 - **i18n gaps found in QA (2026-06-17):**
   - ✅ **FIXED** — `CaseCreation.tsx` rendered raw key names (`caseCreation.step1Title`, the ICD dropdown, etc.) because `messages/en.json`+`ar.json` held a stale `caseCreation` block whose keys didn't match the rewritten component. Both files rebuilt with the full 37-key namespace (incl. `icd.01`–`icd.22`, `emirates.*`, urgency/payment/affordability). Verified 0 `MISSING_MESSAGE` errors in EN + AR.
-  - ✅ **FIXED** — auth pages (`/login`, `/register`) were English-in-RTL when locale=ar. Added an `auth` namespace to both message files and wrapped both pages with `useTranslations("auth")`, plus `rtl:` icon/padding flips so the field icons sit on the correct side. Verified in EN + AR: 0 `MISSING_MESSAGE`, full translation, icons mirrored. (Note: `/signin` route still exists and was not localized — confirm whether it's live or legacy.)
+  - ✅ **FIXED** — auth pages (`/login`, `/register`) were English-in-RTL when locale=ar. Added an `auth` namespace to both message files and wrapped both pages with `useTranslations("auth")`, plus `rtl:` icon/padding flips so the field icons sit on the correct side. Verified in EN + AR: 0 `MISSING_MESSAGE`, full translation, icons mirrored. (Note: the legacy `/signin` route — a redirect stub to `/login` with no internal links — was removed; `/login` is the sole canonical sign-in route.)
 - **Slow dev/prod compile (environment)** — first-compile is pathologically slow (`/login` took 234s, 903 modules; `next build` appears to "hang" but is actually compiling). Warm loads are fast (~0.04s). Not a layout bug; investigate heavy imports / module graph before relying on CI build times.
 - **Stripe & AI chat — REMOVED.** Both were out of scope per the design docs and are no longer in the codebase (no Stripe checkout; no GPT-4 `AISanadChat`). Fees remain a B2B/offline invoicing arrangement, tracked only in `case_financials`. Do not re-introduce either without explicit client sign-off.
 - **SANAD doctor direct consultation (TVCD "Medical Consultation") — IMPLEMENTED.** Handled via the admin case-review panel: the `direct_advice` review type (phase8) lets a SANAD doctor provide advice and close a simple case **without referral**; the advice is surfaced to the patient on `app/cases/[id]/page.tsx` as "SANAD Medical Advice". Decision (2026-06): the existing admin-driven flow is sufficient — **no separate `sanad_doctor` role/portal**. This is distinct from the removed automated AI chat.
@@ -489,11 +490,11 @@ Location: existing `/apps/mobile/` Expo scaffold. Share Supabase config via `/pa
 > TVCD: "SANAD will feature an intuitive chat interface, similar to WhatsApp or integrated to WhatsApp (according to customer needs)"
 > SANADEE 25 BUPA flowchart: system sends WhatsApp/text to patient within 24hr of case submission as a core SLA step.
 
-**G.1 — WhatsApp Business API Integration**
-- New: `libs/whatsapp.ts` — wrapper around WhatsApp Business API (Twilio or Meta direct; confirm with client)
-- New: `app/api/notifications/whatsapp/route.ts` — send templated WhatsApp messages to patient phone numbers
-- Add to `.env.local`: `WHATSAPP_API_KEY`, `WHATSAPP_PHONE_NUMBER_ID`
-- Register required message templates with Meta (case confirmation, nurse contact, CM update, lab result, prescription reminder)
+**G.1 — WhatsApp Business API Integration** *(Twilio)*
+- `libs/whatsapp.ts` — wrapper around the Twilio Messages API (WhatsApp channel)
+- Proactive sends route through `sendNotification()` (`libs/notify.ts`) → `sendWhatsApp()`
+- Add to `.env.local`: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, and per-kind `TWILIO_CONTENT_*_EN/_AR` Content SIDs
+- Create + approve Twilio Content Templates (case confirmation, nurse contact, CM update, lab result, prescription reminder, satisfaction)
 
 **G.2 — System-Generated Proactive WhatsApp Notifications** *(required by SANADEE 25 BUPA flowchart)*
 - Modify: `/api/cron/reminders` — send WhatsApp (not only email) for:
@@ -564,9 +565,20 @@ RESEND_API_KEY=re_...
 # Cron security
 CRON_SECRET=...
 
-# WhatsApp (Phase G — not yet configured)
-WHATSAPP_API_KEY=
-WHATSAPP_PHONE_NUMBER_ID=
+# At-rest PHI encryption for messages.content (optional; passthrough until set).
+# Server-only — never prefix NEXT_PUBLIC_. See docs/message-encryption.md.
+MESSAGE_ENCRYPTION_KEY=
+
+# Mobile only (apps/mobile/.env): point the app at the deployed web app so chat
+# reads/writes route through the encrypting /api/messages gateway. Required once
+# MESSAGE_ENCRYPTION_KEY is set in production.
+# EXPO_PUBLIC_API_URL=https://your-web-app.example.com
+
+# WhatsApp via Twilio (Phase G — not yet configured)
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+# Per-kind Content SIDs (HX…): TWILIO_CONTENT_<KIND>_EN/_AR — see docs/whatsapp-activation.md
 
 # Storage — Supabase Storage (no AWS). Create buckets via supabase/storage-setup.sql.
 # Uses the existing NEXT_PUBLIC_SUPABASE_URL / keys above; no extra storage vars needed.
@@ -580,6 +592,11 @@ npm run dev
 ```
 
 Run all phase migrations in order in the Supabase SQL Editor before first run.
+Canonical order (run each once, top to bottom): `schema.sql` → `phase1` → `phase2`
+→ `phase3` → `phase4` → `phase5` → `phase6` → `phase8` → `phase9` → `phase10` →
+`phase-c7` → `phase-remaining` → `phase12` → **`phase13`** → `rls-fix` →
+`security-hardening` → `rls-recursion-fix` → `perf-indexes` → `storage-setup`.
+Do not stop at `phase12` — `phase13` (co-pay split in `case_financials`) is required.
 
 ---
 
@@ -745,7 +762,7 @@ This section maps every explicitly stated feature in both source documents to it
 | Financial aid assessment at intake | ✅ (affordability_level) |
 | Cash patient routing | ✅ |
 | Insured patient routing | ✅ |
-| Co-pay patient routing | ✅ (partial) |
+| Co-pay patient routing | ✅ (phase13 — case_financials co-pay split: patient + charity portions) |
 
 #### SANADEE Operational Workflow
 | Feature | Status |
@@ -793,7 +810,7 @@ This section maps every explicitly stated feature in both source documents to it
 | Feature | Status |
 |---|---|
 | Patients able to afford — cash routing | ✅ |
-| Patients partially unable to afford — co-pay + charity | ✅ (partial) |
+| Patients partially unable to afford — co-pay + charity | ✅ (phase13 co-pay split in case_financials) |
 | Patients completely unable to afford — full charity | ✅ |
 | ER case routing (public hospital, private, clinic, social) | 🔲 Phase H.5 |
 | Cold case routing through SANADEE | ✅ |

@@ -1,6 +1,6 @@
 # SANAD — Pre-Deploy Checklist
 
-Status as of **2026-06-17**. This is the gate between "code-complete" and "live."
+Status as of **2026-06-19**. This is the gate between "code-complete" and "live."
 Check items off only when verified, not when believed done.
 
 Legend: `[ ]` not done · `[~]` partial / needs verification · `[x]` done
@@ -9,13 +9,15 @@ Legend: `[ ]` not done · `[~]` partial / needs verification · `[x]` done
 
 ## 0. Code hygiene (do first)
 
-- [ ] **Commit the mobile work.** All M1–M4 mobile work (chat, push, i18n, EAS
-      config, screen parity) is currently uncommitted in the working tree. Commit
-      before anything else so it is not at risk.
+- [x] **Mobile work committed** — M1–M4 (chat, push, i18n, EAS config, screen
+      parity) is tracked in git (29 files under `apps/mobile`). Remaining
+      uncommitted work (at-rest encryption, WhatsApp templates) committed on the
+      `release-prep` branch (2026-06-19).
 - [x] **TypeScript compiles clean** — `tsc --noEmit` passes for web root and `apps/mobile`.
-- [x] **Unit tests pass** — `npm test` (Jest): whatsapp / push transports + i18n
-      EN↔AR parity. 15 tests green.
-- [ ] **Lint clean** — run `npm run lint` and resolve errors.
+- [x] **Unit tests pass** — `npm test` (Jest): whatsapp / push / notify /
+      encryption transports + i18n EN↔AR parity + RLS integration. 42 tests green.
+- [x] **Lint clean** — `npm run lint` exits 0, **0 errors** (31 benign warnings:
+      unused imports/vars, one `<img>`, one unescaped entity). Confirmed 2026-06-19.
 - [ ] Remove any stray `console.log` / debug code from production paths.
 
 ---
@@ -29,12 +31,15 @@ Current coverage is **thin** — pure-logic units only. Before calling this
       payload shape, error paths).
 - [x] i18n key parity: mobile `lib/locales.ts` and web `messages/*.json`
       (guards the raw-key-name regression from CLAUDE.md).
-- [ ] **No coverage for:** case-creation flow, affordability routing, SLA
-      countdown logic, API route handlers, RLS policies, or any React/RN
-      component rendering. Decide if these need tests pre-launch.
+- [x] RLS policies — `tests/rls.integration.test.ts` covers data isolation +
+      escalation guards (runs in CI against a dedicated test Supabase project).
+- [ ] **Still no coverage for:** case-creation flow, affordability routing, SLA
+      countdown logic, most API route handlers, or any React/RN component
+      rendering. Decide if these need tests pre-launch.
 - [ ] Consider one end-to-end smoke test of the core patient journey
       (register → submit case → admin review → assignment).
-- [ ] Wire `npm test` into CI so regressions are caught on every push.
+- [x] `npm test` wired into CI (`.github/workflows/ci.yml`) — typecheck + unit
+      tests run on every push/PR; RLS tests run as a separate gated job.
 
 ---
 
@@ -58,11 +63,15 @@ Current coverage is **thin** — pure-logic units only. Before calling this
       missing in `app.json`/`eas.json`), then `eas build` for iOS + Android.
 - [ ] **Replace placeholder app art** in `apps/mobile/assets/*` with final icon
       and splash.
-- [ ] **WhatsApp Business API (biggest go-live blocker, required by both design
-      docs):** provision account, set `WHATSAPP_API_KEY` +
-      `WHATSAPP_PHONE_NUMBER_ID`, and register/approve Meta message templates
-      (case confirmation, nurse contact, CM update, lab result, Rx reminder).
-      Until then the 24hr SLA loop falls back to email/in-app only.
+- [ ] **WhatsApp via Twilio (biggest go-live blocker, required by both design
+      docs):** provision a Twilio account + WhatsApp sender, set `TWILIO_ACCOUNT_SID`
+      + `TWILIO_AUTH_TOKEN` + `TWILIO_WHATSAPP_FROM`, and create/approve **7** Twilio
+      Content Templates (case confirmation, nurse contact, CM update, lab result,
+      **lab due**, Rx reminder, satisfaction) → set the per-kind `TWILIO_CONTENT_*_EN/_AR`
+      SIDs. **Code side is done:** `whatsappKind` is wired at every patient-facing
+      proactive call site (2026-06-19), so business-initiated sends use approved
+      templates rather than free text. Remaining work here is ops-only (account +
+      template approval). Until then the 24hr SLA loop falls back to email/in-app.
 - [ ] **Resend** — verify sending domain + `RESEND_API_KEY` in prod.
 - [~] **Supabase Storage** — `documents` + `chat-attachments` buckets, PRIVATE,
       with signed-URL access (web `/api/files`, mobile `createSignedUrl`). No AWS.
@@ -76,7 +85,8 @@ Current coverage is **thin** — pure-logic units only. Before calling this
 ## 4. Database & Supabase
 
 - [ ] Run ALL phase migrations **in order** in the Supabase SQL Editor
-      (through `phase12-migration.sql`) on the production project.
+      (through `phase13-migration.sql`, then security/perf/storage) on the
+      production project. Do not stop at `phase12` — `phase13` is required.
 - [ ] Verify RLS policies on every table holding PHI (`cases`, `messages`,
       `documents`, `device_tokens`, `prescriptions`, `lab_schedules`).
 - [ ] Confirm storage buckets + policies (`documents`, `chat-attachments`) — see Step 3 / `supabase/storage-setup.sql`.
@@ -126,8 +136,10 @@ Current coverage is **thin** — pure-logic units only. Before calling this
 
 ## Go / No-Go summary
 
-**Current verdict: NO-GO.** Hard blockers: uncommitted mobile work, no EAS
-`projectId`, WhatsApp not provisioned, hosting not stood up, migrations not run
-on prod, Arabic clinical sign-off, and minimal automated test coverage. The code
-is build-ready and type-clean — the remaining work is mostly activation, config,
-device QA, and sign-offs rather than code.
+**Current verdict: NO-GO** (but the remaining work is almost entirely ops, not
+code). Hard blockers: no EAS `projectId`, WhatsApp/Twilio not provisioned
+(code side done), hosting not stood up, prod migrations not run, and Arabic
+clinical sign-off. The code is build-ready, type-clean, lint-clean (0 errors),
+42 tests green, and CI-gated — the last in-repo code gap (proactive WhatsApp
+templates) closed 2026-06-19. What's left is activation, config, device QA, and
+non-code sign-offs.

@@ -63,9 +63,11 @@ Companion docs: `SECURITY-AUDIT.md` (what was hardened), `DEPLOYMENT-TODO.md`,
   RESEND_API_KEY=<resend key>
   CRON_SECRET=<long random string>
   NEXT_PUBLIC_SITE_URL=https://<production-domain>
-  # WhatsApp (optional until activated — see §5):
-  WHATSAPP_API_KEY=
-  WHATSAPP_PHONE_NUMBER_ID=
+  # WhatsApp via Twilio (optional until activated — see §5):
+  TWILIO_ACCOUNT_SID=
+  TWILIO_AUTH_TOKEN=
+  TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+  # Per-kind Content SIDs: TWILIO_CONTENT_<KIND>_EN/_AR
   ```
   > `NEXT_PUBLIC_*` are inlined at **build time** — after setting them you must
   > **redeploy** (this was the cause of the earlier "Failed to fetch" on signup).
@@ -84,21 +86,17 @@ Companion docs: `SECURITY-AUDIT.md` (what was hardened), `DEPLOYMENT-TODO.md`,
 
 ---
 
-## 5. WhatsApp activation 🌐 (needs code change + Meta approval — start early)
-See `docs/whatsapp-activation.md` for detail. Order:
-- ☐ Create a Meta **Business Manager** + **WhatsApp Business Account**; add &
-  verify a phone number → **Phone Number ID**.
-- ☐ Create a **System User** → **permanent access token** (not the 24h temp token).
-- ☐ Complete **Meta Business Verification** (takes days).
-- ☐ Submit & get approval for **message templates** (case-submission, nurse
-  24hr, CM contact/guidance, lab result/abnormal, repeat-Rx, satisfaction).
-  *Approval latency is the long pole — start first.*
-- ☐ **Code change (engineering):** `libs/whatsapp.ts` currently sends free-form
-  `type:"text"` (only valid in the 24h reply window). Proactive SLA messages
-  require `type:"template"` + a template registry. This must be built before the
-  notifications work.
+## 5. WhatsApp activation 🌐 (Twilio — needs template approval, start early)
+See `docs/whatsapp-activation.md` for detail. Code is complete (Twilio Content
+Templates already supported); this is config + Twilio approval only. Order:
+- ☐ Create a **Twilio account**; set up a **WhatsApp sender** (sandbox for testing,
+  approved sender for production) → `TWILIO_WHATSAPP_FROM`.
+- ☐ Grab `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` from the Twilio Console.
+- ☐ Create + get approval for **Content Templates** (case-submission, nurse 24hr,
+  CM contact/guidance, lab result/abnormal, repeat-Rx, satisfaction) → set the
+  per-kind `TWILIO_CONTENT_*_EN/_AR` Content SIDs. *Approval latency is the long pole — start first.*
 - ☐ Capture WhatsApp **opt-in** in the registration consent.
-- ☐ Set `WHATSAPP_API_KEY` + `WHATSAPP_PHONE_NUMBER_ID` (§3), redeploy.
+- ☐ Set the `TWILIO_*` vars (§3), redeploy.
 - ☐ Ensure patient `phone` values are **E.164** (`+9715XXXXXXXX`).
 
 ---
