@@ -71,7 +71,7 @@ export default function PrivacyPolicy() {
   });
 
   const handleConsentUpdate = () => {
-    console.log("Consent settings updated:", consentSettings);
+    // TODO(deploy): persist consentSettings to Supabase (no PHI/PII in logs)
     alert("Your privacy preferences have been updated successfully.");
   };
 

@@ -94,12 +94,12 @@ export default function CaseClosure() {
   });
 
   const handleOutcomeSubmit = () => {
-    console.log("Outcome assessment:", outcomeAssessment);
+    // TODO(deploy): persist outcomeAssessment to Supabase (no PHI in logs)
     alert("Thank you for your feedback! Your case outcome has been recorded.");
   };
 
   const handleTestimonialSubmit = () => {
-    console.log("Testimonial data:", testimonialData);
+    // TODO(deploy): persist testimonialData to Supabase (no PHI in logs)
     alert("Thank you for sharing your story! It helps other patients feel confident about choosing SANAD.");
   };
 

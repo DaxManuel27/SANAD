@@ -76,12 +76,12 @@ export default function ProgressTracking() {
   });
 
   const handleDailyLogSubmit = () => {
-    console.log("Daily log submitted:", dailyLog);
+    // TODO(deploy): persist dailyLog to Supabase (do not log PHI to the console)
     alert("Daily progress logged successfully!");
   };
 
   const handleFeedbackSubmit = () => {
-    console.log("Feedback submitted:", feedback);
+    // TODO(deploy): persist feedback to Supabase case_feedback (no PHI in logs)
     alert("Thank you for your feedback!");
   };
 

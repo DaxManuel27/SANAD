@@ -90,6 +90,9 @@ Current coverage is **thin** — pure-logic units only. Before calling this
 - [ ] Verify RLS policies on every table holding PHI (`cases`, `messages`,
       `documents`, `device_tokens`, `prescriptions`, `lab_schedules`).
 - [ ] Confirm storage buckets + policies (`documents`, `chat-attachments`) — see Step 3 / `supabase/storage-setup.sql`.
+      *(Verified 2026-06-19: the SQL is already the PRIVATE-bucket + signed-URL
+      version (`public = false`, `is_sanad_staff()` policies). Code side correct;
+      only the operational run on prod remains.)*
 - [ ] Seed required reference data (providers, SLA targets) if needed.
 - [ ] Take a baseline backup / confirm point-in-time recovery is on.
 
@@ -97,10 +100,12 @@ Current coverage is **thin** — pure-logic units only. Before calling this
 
 ## 5. Hosting & config
 
-- [ ] Provision Vercel project; set all env vars from `CLAUDE.md` env section.
+- [ ] Provision Vercel project; set all env vars (copy from `.env.example`,
+      added 2026-06-19 — the canonical committable template).
 - [ ] Set `NEXT_PUBLIC_SITE_URL` to the production domain.
-- [ ] `next build` succeeds in CI (note: first compile is pathologically slow —
-      it is compiling, not hung; see `sanad-slow-compile` memory).
+- [x] **`next build` succeeds locally (2026-06-19)** — clean production build
+      incl. the `next-sitemap` postbuild; 0 errors. (First compile is slow — it
+      is compiling, not hung; see `sanad-slow-compile` memory.) Re-confirm in CI.
 - [ ] Custom domain + TLS configured.
 - [ ] Smoke-test prod URL after first deploy (login + one case submit).
 
@@ -117,7 +122,13 @@ Current coverage is **thin** — pure-logic units only. Before calling this
       encryption; decision in SECURITY-AUDIT.md — no app-level encryption).
 - [ ] **Rate limiting**: Vercel WAF on `/api/*` + Supabase Auth rate limits.
 - [x] Nonce-based CSP + security headers enforced (`middleware.ts`, `next.config.js`).
-- [ ] Confirm no service-role key or secret is exposed to the client bundle.
+- [x] **No service-role key / secret in the client bundle (verified 2026-06-19)** —
+      `SUPABASE_SERVICE_ROLE_KEY` is read only in server paths (`libs/supabase/
+      admin.ts` + `app/api/*`); no `NEXT_PUBLIC_*SECRET/SERVICE/TOKEN/KEY` misuse.
+- [x] **No PHI/PII in console logs (2026-06-19)** — removed 5 debug `console.log`
+      calls that printed consent settings, daily logs, feedback, outcomes, and
+      testimonials (`ProgressTracking`, `CaseClosure`, privacy page). 0 debug
+      logs remain in `app/`/`libs/`/`components/`.
 - [ ] Privacy policy / Terms reviewed and linked (consent gate exists in app).
 
 ---
