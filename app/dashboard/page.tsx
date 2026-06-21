@@ -3,8 +3,10 @@ import { createClient } from "@/libs/supabase/server";
 import { decryptContentField } from "@/libs/encryption";
 import DashboardClient from "./DashboardClient";
 
-// Phase 2: case_manager and nurse have dedicated portals
+// Roles with dedicated portals — /dashboard bounces them to the right place
+// instead of rendering the (patient/caregiver/charity) dashboard shell.
 const ROLE_REDIRECTS: Record<string, string> = {
+  admin: "/admin",
   case_manager: "/case-manager",
   nurse: "/nurse",
   insurance_company: "/insurance-portal",

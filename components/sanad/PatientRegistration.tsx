@@ -76,10 +76,17 @@ export default function PatientRegistration() {
     try {
       const supabase = createClient();
 
+      // Send the confirmation email link to the deployed site (or the current
+      // origin as a fallback), not Supabase's default Site URL — otherwise the
+      // link points at localhost. Must also be allow-listed in Supabase →
+      // Authentication → URL Configuration → Redirect URLs.
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+
       const { data, error } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
         options: {
+          emailRedirectTo: `${siteUrl}/api/auth/callback`,
           data: {
             full_name: formData.name,
             phone: formData.phoneNumber,

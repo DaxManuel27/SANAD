@@ -73,18 +73,51 @@ const NAV_LINK_KEYS = [
   { href: "/plans", key: "plans" },
 ] as const;
 
+// Roles with a dedicated portal — the header CTA links straight here instead
+// of the generic /dashboard (which only renders the patient/caregiver/charity
+// shell and is empty for these roles).
+const PORTAL_BY_ROLE: Record<string, string> = {
+  admin: "/admin",
+  case_manager: "/case-manager",
+  nurse: "/nurse",
+  insurance_company: "/insurance-portal",
+  agent: "/agent",
+};
+
 export default function SiteHeader() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [role, setRole] = useState<string | null>(null);
   const tNav = useTranslations("nav");
+
+  // Resolve the user's portal from their role (falls back to /dashboard).
+  const portalHref = (role && PORTAL_BY_ROLE[role]) || "/dashboard";
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => setUser(data.user));
+
+    const loadRole = async (uid: string | undefined) => {
+      if (!uid) {
+        setRole(null);
+        return;
+      }
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", uid)
+        .single();
+      setRole(profile?.role ?? null);
+    };
+
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user);
+      loadRole(data.user?.id);
+    });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       setUser(session?.user ?? null);
+      loadRole(session?.user?.id);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -152,7 +185,7 @@ export default function SiteHeader() {
           <div className="hidden lg:flex items-center gap-2">
             {user ? (
               <Link
-                href="/dashboard"
+                href={portalHref}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors"
               >
                 {tNav("openDashboard")}
@@ -213,7 +246,7 @@ export default function SiteHeader() {
             <div className="h-px bg-slate-200 my-2" />
             {user ? (
               <Link
-                href="/dashboard"
+                href={portalHref}
                 className="px-3 py-2.5 rounded-lg text-sm font-semibold bg-blue-700 text-white text-center"
               >
                 {tNav("openDashboard")}
