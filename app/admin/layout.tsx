@@ -18,6 +18,7 @@ import {
   FileText,
   BarChart3,
   Inbox,
+  LifeBuoy,
 } from "lucide-react";
 
 const NAV = [
@@ -26,6 +27,7 @@ const NAV = [
   { href: "/admin/patients", label: "Patients", icon: UserCheck },
   { href: "/admin/cases", label: "Cases", icon: ClipboardList },
   { href: "/admin/intake", label: "Email Intake", icon: Inbox },
+  { href: "/admin/support", label: "Support Tickets", icon: LifeBuoy },
   { href: "/admin/providers", label: "Providers", icon: Stethoscope },
   { href: "/admin/charity", label: "Charity matches", icon: HeartHandshake },
   { href: "/admin/insurance", label: "Insurance Partners", icon: Building2 },
