@@ -42,7 +42,9 @@ export default async function AdminCaseDetailPage({
   // Fetch caregivers for assignment dropdown — join specialty for filtering
   const { data: caregivers } = await supabase
     .from("profiles")
-    .select("id, full_name, caregiver_profiles(specialty, verified_at)")
+    // caregiver_profiles has two FKs to profiles (user_id + verified_by);
+    // embed via the user_id relationship explicitly to avoid ambiguity.
+    .select("id, full_name, caregiver_profiles!user_id(specialty, verified_at)")
     .eq("role", "caregiver")
     .order("full_name");
 

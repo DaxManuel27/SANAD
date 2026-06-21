@@ -18,7 +18,9 @@ export default async function AdminUsersPage({
 
   let query = supabase
     .from("profiles")
-    .select("id, full_name, phone, role, created_at, profile_complete, caregiver_profiles(verified_at)")
+    // Disambiguate the embed: caregiver_profiles has two FKs to profiles
+    // (user_id + verified_by); use the user_id relationship explicitly.
+    .select("id, full_name, phone, role, created_at, profile_complete, caregiver_profiles!user_id(verified_at)")
     .order("created_at", { ascending: false })
     .limit(200);
 
