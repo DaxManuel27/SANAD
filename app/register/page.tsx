@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { createClient } from "@/libs/supabase/client";
 import { useTranslations } from "next-intl";
@@ -15,11 +14,10 @@ import {
   ShieldCheck,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
+  MailCheck,
 } from "lucide-react";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const t = useTranslations("auth");
 
   const [formData, setFormData] = useState({
@@ -32,6 +30,9 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState("");
+  const [resendState, setResendState] = useState<
+    "idle" | "sending" | "sent" | "error"
+  >("idle");
 
   const set = (k: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [k]: value }));
@@ -100,13 +101,34 @@ export default function RegisterPage() {
         if (profileError) console.error("Profile creation error:", profileError);
 
         setSuccess(t("register.successMessage"));
-        setTimeout(() => router.push("/login"), 2500);
       }
     } catch (err) {
       console.error(err);
       setErrors({ form: t("register.genericError") });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResendState("sending");
+    try {
+      const supabase = createClient();
+      const siteUrl =
+        process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: formData.email,
+        options: { emailRedirectTo: `${siteUrl}/api/auth/callback` },
+      });
+      if (error) {
+        setResendState("error");
+        return;
+      }
+      setResendState("sent");
+    } catch (err) {
+      console.error(err);
+      setResendState("error");
     }
   };
 
@@ -137,15 +159,49 @@ export default function RegisterPage() {
           {success ? (
             <div className="px-8 pb-8 text-center">
               <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-emerald-100 mb-4">
-                <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+                <MailCheck className="h-8 w-8 text-emerald-600" />
               </div>
               <h3 className="text-lg font-semibold text-slate-900 mb-1">
                 {t("register.successTitle")}
               </h3>
               <p className="text-sm text-slate-600">{success}</p>
+
+              <div className="mt-4 rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-900">
+                {t("register.successEmailSentTo", { email: formData.email })}
+              </div>
               <p className="text-xs text-slate-400 mt-3">
-                {t("register.redirecting")}
+                {t("register.successCheckSpam")}
               </p>
+
+              <Link
+                href="/login"
+                className="mt-6 w-full inline-flex items-center justify-center gap-2 h-11 rounded-lg bg-blue-700 text-white font-semibold text-sm hover:bg-blue-800"
+              >
+                {t("register.goToSignIn")}
+                <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+              </Link>
+
+              {resendState === "sent" ? (
+                <p className="mt-4 text-sm font-medium text-emerald-600">
+                  {t("register.resent")}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={resendState === "sending"}
+                  className="mt-4 text-sm font-medium text-blue-700 hover:text-blue-800 disabled:opacity-60"
+                >
+                  {resendState === "sending"
+                    ? t("register.resending")
+                    : t("register.resend")}
+                </button>
+              )}
+              {resendState === "error" && (
+                <p className="mt-2 text-xs text-red-600">
+                  {t("register.resendError")}
+                </p>
+              )}
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="px-8 pb-8 space-y-5">
